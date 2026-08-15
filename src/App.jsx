@@ -24,6 +24,7 @@ import { StudentManagement } from './pages/schooladmin/StudentManagement';
 import { IdentityEditRequests } from './pages/schooladmin/IdentityEditRequests';
 import { SpecialCategoriesAdmin } from './pages/schooladmin/SpecialCategoriesAdmin';
 import { SchoolAuditLogs } from './pages/schooladmin/SchoolAuditLogs';
+import { AdminPaperRequests } from './pages/school-admin/AdminPaperRequests';
 
 // Student Pages
 import { StudentDashboard } from './pages/student/StudentDashboard';
@@ -31,6 +32,7 @@ import { MyProfile } from './pages/student/MyProfile';
 import { OcrIdentityVerification } from './pages/student/OcrIdentityVerification';
 import { MyDocuments } from './pages/student/MyDocuments';
 import { SpecialCategoryRegistration } from './pages/student/SpecialCategoryRegistration';
+import { StudentPaperRequests } from './pages/student/StudentPaperRequests';
 
 // Guard Component for Protected Routes
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -127,6 +129,7 @@ export default function App() {
               <Route path="/schooladmin/students" element={<StudentManagement />} />
               <Route path="/schooladmin/edit-requests" element={<IdentityEditRequests />} />
               <Route path="/schooladmin/special-categories" element={<SpecialCategoriesAdmin />} />
+              <Route path="/schooladmin/paper-requests" element={<AdminPaperRequests />} />
               <Route path="/schooladmin/audit-logs" element={<SchoolAuditLogs />} />
             </Route>
 
@@ -143,6 +146,7 @@ export default function App() {
               <Route path="/student/ocr-identity" element={<OcrIdentityVerification />} />
               <Route path="/student/documents" element={<MyDocuments />} />
               <Route path="/student/special-categories" element={<SpecialCategoryRegistration />} />
+              <Route path="/student/paper-requests" element={<StudentPaperRequests />} />
             </Route>
 
             {/* Fallback Catch-All Route */}

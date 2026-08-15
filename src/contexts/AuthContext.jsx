@@ -38,9 +38,10 @@ export const AuthProvider = ({ children }) => {
         const updatedUser = {
           ...parsed,
           email: data.email || parsed?.email,
-          studentCode: data.studentCode || parsed?.studentCode,
-          role: data.role || parsed?.role,
-          schoolId: data.schoolId !== undefined ? data.schoolId : parsed?.schoolId,
+          studentCode: data.studentCode || parsed?.studentCode || parsed?.StudentCode,
+          studentId: data.studentId || parsed?.studentId || parsed?.StudentId,
+          role: data.role || parsed?.role || parsed?.Role,
+          schoolId: data.schoolId !== undefined ? data.schoolId : (parsed?.schoolId || parsed?.SchoolId),
           isFirstLogin: data.isFirstLogin !== undefined ? data.isFirstLogin : parsed?.isFirstLogin,
         };
 

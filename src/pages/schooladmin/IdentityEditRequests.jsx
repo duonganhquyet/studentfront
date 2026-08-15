@@ -68,14 +68,15 @@ export const IdentityEditRequests = () => {
     <div className="space-y-6 animate-fade-in">
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'success' })} />
 
-      {/* Top Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 glass-panel rounded-3xl border border-amber-500/20">
-        <div>
-          <h1 className="text-xl font-bold text-white flex items-center space-x-3">
-            <IconScan className="w-6 h-6 text-amber-400" />
-            <span>Duyệt Yêu Cầu Chỉnh Sửa Thông Tin Đã Khóa (CCCD/OCR)</span>
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
+      {/* Header */}
+      <div className="glass-panel p-6 rounded-3xl border border-slate-800 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/5 rounded-full blur-3xl -mr-32 -mt-32 pointer-events-none"></div>
+        <div className="relative z-10">
+          <h2 className="text-xl font-bold text-white mb-2 flex items-center space-x-2">
+            <IconScan className="w-6 h-6 text-teal-400" />
+            <span>Duyệt sửa thông tin hồ sơ sinh viên</span>
+          </h2>
+          <p className="text-xs text-slate-400">
             Dữ liệu nhân khẩu học sau khi xác thực OCR bị khóa. Sinh viên xin sửa sẽ hiển thị ở đây để Admin phê duyệt.
           </p>
         </div>

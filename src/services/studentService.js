@@ -43,6 +43,16 @@ export const studentService = {
     return response.data;
   },
 
+  getIdentity: async (studentId) => {
+    const response = await axiosInstance.get(`/student-identities/${studentId}`);
+    return response.data;
+  },
+
+  updateContact: async (studentId, contactData) => {
+    const response = await axiosInstance.put(`/student-contacts/${studentId}`, contactData);
+    return response.data;
+  },
+
   updateAcademicInfo: async (studentId, academicData) => {
     const response = await axiosInstance.put(`/students/${studentId}/academic-info`, academicData);
     return response.data;

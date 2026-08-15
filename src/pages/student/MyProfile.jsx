@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { identityService } from '../../services/identityService';
 import { studentService } from '../../services/studentService';
 import { specialCategoryService } from '../../services/specialCategoryService';
+import { vietnamProvincesService } from '../../services/vietnamProvincesService';
 import { getImageUrl, formatDate } from '../../utils/formatters';
 import { Toast } from '../../components/Toast';
 import { Modal } from '../../components/Modal';
@@ -84,6 +85,12 @@ export const MyProfile = () => {
     setUploadingAvatar(true);
     try {
       const formData = new FormData();
+      formData.append('FullName', fullName || identity?.fullName || 'Sinh viên');
+      if (dob) formData.append('DateOfBirth', dob);
+      if (gender) formData.append('Gender', gender);
+      if (ethnicity) formData.append('Ethnicity', ethnicity);
+      if (nationality) formData.append('Nationality', nationality);
+      if (birthProvince) formData.append('PlaceOfBirth', birthProvince);
       formData.append('AvatarFile', file);
       formData.append('Avatar', file);
       formData.append('File', file);
@@ -122,7 +129,15 @@ export const MyProfile = () => {
   const [residenceStreet, setResidenceStreet] = useState('');
   const [doanDate, setDoanDate] = useState('');
   const [dangDate, setDangDate] = useState('');
-  const [admissionArea, setAdmissionArea] = useState('Khu vực 2');
+  
+  // Regional Info
+  const [phoneCodeInput, setPhoneCodeInput] = useState('');
+  const [provinceName, setProvinceName] = useState('');
+  const [wardName, setWardName] = useState('');
+  const [admissionArea, setAdmissionArea] = useState('KV2');
+  const [provinces, setProvinces] = useState([]);
+  const [wards, setWards] = useState([]);
+
   const [priorityGroup, setPriorityGroup] = useState('Không');
   const [parentEmail, setParentEmail] = useState('');
   const [highSchoolGradYear, setHighSchoolGradYear] = useState('');
@@ -147,7 +162,7 @@ export const MyProfile = () => {
       company: '',
       ethnicity: 'Kinh',
       religion: 'Không',
-      phone: '',
+      phoneNumber: '',
       permanentAddress: '',
       currentAddress: '',
       isEmergencyContact: true,
@@ -156,11 +171,12 @@ export const MyProfile = () => {
   ]);
 
   // --- TAB 3: QUÁ TRÌNH HỌC TẬP ---
-  const [academicHistory, setAcademicHistory] = useState([
-    { grade: 'Lớp 10', school: '', province: '', academicRank: '', conduct: '' },
-    { grade: 'Lớp 11', school: '', province: '', academicRank: '', conduct: '' },
-    { grade: 'Lớp 12', school: '', province: '', academicRank: '', conduct: '' },
-  ]);
+  const [academicHistory, setAcademicHistory] = useState([]);
+  const [hasBeenClassMonitor, setHasBeenClassMonitor] = useState(false);
+  const [hasBeenYouthUnionOfficer, setHasBeenYouthUnionOfficer] = useState(false);
+  const [hasParticipatedInExcellentStudentTeam, setHasParticipatedInExcellentStudentTeam] = useState(false);
+  const [awardDetails, setAwardDetails] = useState('');
+  const [currentRoleInSchool, setCurrentRoleInSchool] = useState('');
 
   // --- TAB 4: THÔNG TIN NGOẠI TRÚ ---
   const [residenceType, setResidenceType] = useState('Trọ ngoại trú');
@@ -179,7 +195,32 @@ export const MyProfile = () => {
 
   useEffect(() => {
     fetchProfileData();
+    // Fetch provinces on load
+    vietnamProvincesService.getProvinces()
+      .then(data => setProvinces(data))
+      .catch(err => console.error(err));
   }, []);
+
+  // Handle phone code input change
+  useEffect(() => {
+    if (phoneCodeInput && provinces.length > 0) {
+      const matched = provinces.find(p => p.code == phoneCodeInput);
+      if (matched) {
+        setProvinceName(matched.name);
+        vietnamProvincesService.getWardsByProvince(matched.code)
+          .then(w => setWards(w))
+          .catch(err => console.error(err));
+      } else {
+        setProvinceName('');
+        setWards([]);
+        setWardName('');
+      }
+    } else {
+      setProvinceName('');
+      setWards([]);
+      setWardName('');
+    }
+  }, [phoneCodeInput, provinces]);
 
   const fetchProfileData = async () => {
     setLoading(true);
@@ -205,20 +246,35 @@ export const MyProfile = () => {
         if (myProf.nationality) setNationality(myProf.nationality);
         if (myProf.placeOfBirth) setBirthProvince(myProf.placeOfBirth);
         if (myProf.email) setPersonalEmail(myProf.email);
+
+        if (myProf.academicHistories && myProf.academicHistories.length > 0) {
+          setAcademicHistory(myProf.academicHistories);
+        }
+        if (myProf.regionType) setAdmissionArea(myProf.regionType);
+        setHasBeenClassMonitor(myProf.hasBeenClassMonitor || false);
+        setHasBeenYouthUnionOfficer(myProf.hasBeenYouthUnionOfficer || false);
+        setHasParticipatedInExcellentStudentTeam(myProf.hasParticipatedInExcellentStudentTeam || false);
+        setAwardDetails(myProf.awardDetails || '');
+        setCurrentRoleInSchool(myProf.currentRoleInSchool || '');
       }
 
       if (contactData) {
         if (contactData.phoneNumber) setPhoneNumber(contactData.phoneNumber);
         if (contactData.temporaryAddress) setTemporaryAddress(contactData.temporaryAddress);
         if (contactData.address) setResidenceStreet(contactData.address);
-        if (contactData.guardianName || contactData.guardianPhoneNumber || contactData.guardianRelationship) {
+        if (contactData.residenceType) setResidenceType(contactData.residenceType);
+        if (contactData.landlordName) setLandlordName(contactData.landlordName);
+        if (contactData.landlordPhone) setLandlordPhone(contactData.landlordPhone);
+        if (contactData.familyMembers && contactData.familyMembers.length > 0) {
+          setFamilyMembers(contactData.familyMembers);
+        } else if (contactData.guardianName || contactData.guardianPhoneNumber || contactData.guardianRelationship) {
           setFamilyMembers([
             {
               id: 1,
               relationship: contactData.guardianRelationship || 'Phụ huynh',
               fullName: contactData.guardianName || '',
               job: '',
-              phone: contactData.guardianPhoneNumber || '',
+              phoneNumber: contactData.guardianPhoneNumber || '',
               permanentAddress: '',
               currentAddress: '',
               isEmergencyContact: true,
@@ -302,10 +358,32 @@ export const MyProfile = () => {
     }
   };
 
+  // Academic History Management Handlers
+  const handleAddAcademicHistory = () => {
+    setAcademicHistory((prev) => [
+      ...prev,
+      {
+        id: Math.floor(Math.random() * 1000000),
+        fromTime: '',
+        toTime: '',
+        schoolName: '',
+        notes: ''
+      }
+    ]);
+  };
+
+  const handleUpdateAcademicHistory = (id, field, value) => {
+    setAcademicHistory((prev) => prev.map((h) => (h.id === id ? { ...h, [field]: value } : h)));
+  };
+
+  const handleRemoveAcademicHistory = (id) => {
+    setAcademicHistory((prev) => prev.filter((h) => h.id !== id));
+  };
+
   // Family Member Management Handlers
   const handleAddFamilyMember = () => {
     const newMember = {
-      id: Date.now(),
+      id: Math.floor(Math.random() * 1000000), // Random ID that fits in C# int
       fullName: '',
       relationship: 'Cha',
       nationality: 'Việt Nam',
@@ -315,7 +393,7 @@ export const MyProfile = () => {
       company: '',
       ethnicity: 'Kinh',
       religion: 'Không',
-      phone: '',
+      phoneNumber: '',
       permanentAddress: '',
       currentAddress: '',
       isEmergencyContact: false,
@@ -333,6 +411,12 @@ export const MyProfile = () => {
   };
 
   const handleUpdateFamilyMember = (id, field, value) => {
+    if (field === 'fullName') {
+      const isDuplicate = familyMembers.some((m) => m.id !== id && m.fullName.trim().toLowerCase() === value.trim().toLowerCase() && value.trim() !== '');
+      if (isDuplicate) {
+        setToast({ message: `Người thân tên "${value}" đã có trong danh sách! Hệ thống sẽ tự động chỉ giữ lại thông tin mới nhất.`, type: 'warning' });
+      }
+    }
     setFamilyMembers(
       familyMembers.map((m) => (m.id === id ? { ...m, [field]: value } : m))
     );
@@ -394,6 +478,15 @@ export const MyProfile = () => {
       if (ethnicity) profFormData.append('Ethnicity', ethnicity);
       if (nationality) profFormData.append('Nationality', nationality);
       if (birthProvince) profFormData.append('PlaceOfBirth', birthProvince);
+      if (admissionArea) profFormData.append('RegionType', admissionArea);
+      
+      profFormData.append('HasBeenClassMonitor', hasBeenClassMonitor);
+      profFormData.append('HasBeenYouthUnionOfficer', hasBeenYouthUnionOfficer);
+      profFormData.append('HasParticipatedInExcellentStudentTeam', hasParticipatedInExcellentStudentTeam);
+      profFormData.append('AwardDetails', awardDetails || '');
+      profFormData.append('CurrentRoleInSchool', currentRoleInSchool || '');
+      profFormData.append('AcademicHistoriesJson', JSON.stringify(academicHistory));
+
       if (avatarFile) {
         profFormData.append('AvatarFile', avatarFile);
         profFormData.append('Avatar', avatarFile);
@@ -404,15 +497,33 @@ export const MyProfile = () => {
         await studentService.updateProfile(targetStudentId, profFormData).catch((e) => console.warn('Lỗi lưu StudentProfile:', e));
       }
 
-      // 3. Chốt xác nhận thông tin nhân thân & khóa dữ liệu (IsLocked = true)
+      // 3. Lưu thông tin ngoại trú vào student contact TRƯỚC khi khóa
+      const resStudentId = profileData?.studentId || user?.studentId || user?.id;
+      if (resStudentId) {
+        await studentService.updateContact(resStudentId, {
+          phoneNumber,
+          temporaryAddress,
+          residenceType,
+          landlordName,
+          landlordPhone,
+          address: residenceStreet,
+          guardianName: familyMembers.length > 0 ? familyMembers[0].fullName : '',
+          guardianPhoneNumber: familyMembers.length > 0 ? familyMembers[0].phoneNumber : '',
+          guardianRelationship: familyMembers.length > 0 ? familyMembers[0].relationship : '',
+          familyMembers: familyMembers.map(m => ({ ...m, id: typeof m.id === 'number' && m.id > 2000000000 ? 0 : (m.id || 0) }))
+        }).catch((e) => console.warn('Lỗi lưu thông tin ngoại trú:', e));
+      }
+
+      // 4. Chốt xác nhận thông tin nhân thân & khóa dữ liệu (IsLocked = true)
       await identityService.confirmIdentity({
         idNumber,
         fullName: fullName || identity?.fullName || 'Sinh viên',
         dob,
         gender,
+        placeOfOrigin: hometown,
         issueDate: idIssueDate,
         issuePlace: idIssuePlace,
-        address: residenceStreet ? `${residenceStreet}, ${residenceWard}, ${residenceProvince}` : hometown,
+        address: residenceStreet ? `${residenceStreet}, ${wardName}, ${provinceName}`.replace(/, ,/g, ',').replace(/, $/g, '') : hometown,
         familyMembers,
       });
 
@@ -796,7 +907,7 @@ export const MyProfile = () => {
                       type="radio"
                       name="gender"
                       disabled={isLocked}
-                      checked={gender === 'Nam'}
+                      checked={gender?.toLowerCase() === 'nam'}
                       onChange={() => setGender('Nam')}
                       className="accent-teal-500"
                     />
@@ -807,7 +918,7 @@ export const MyProfile = () => {
                       type="radio"
                       name="gender"
                       disabled={isLocked}
-                      checked={gender === 'Nữ'}
+                      checked={gender?.toLowerCase() === 'nữ'}
                       onChange={() => setGender('Nữ')}
                       className="accent-teal-500"
                     />
@@ -928,9 +1039,45 @@ export const MyProfile = () => {
                   disabled={isLocked}
                   value={residenceStreet}
                   onChange={(e) => setResidenceStreet(e.target.value)}
-                  placeholder="Số nhà, Đường, Phường/Xã, Tỉnh/TP..."
+                  placeholder="Thôn/Xóm/Số nhà, Đường/Phố, Phường/Xã..."
                   className="w-full px-3 py-2 rounded-xl glass-input text-xs disabled:opacity-60"
                 />
+              </div>
+
+              {/* HỘ KHẨU / VÙNG MIỀN */}
+              <div className="md:col-span-4 border-t border-slate-800 pt-5 mt-2">
+                <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-4 flex items-center space-x-2">
+                  <IconBuilding className="w-4 h-4" />
+                  <span>Hộ Khẩu / Vùng Miền</span>
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Mã Vùng Tỉnh/TP</label>
+                    <input type="text" disabled={isLocked} value={phoneCodeInput} onChange={e => setPhoneCodeInput(e.target.value)} placeholder="Nhập mã vùng (VD: 1, 79)" className="w-full px-4 py-2.5 rounded-xl glass-input text-sm border-teal-500/30 bg-teal-900/10 disabled:opacity-60" />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Tỉnh/Thành Phố</label>
+                    <input type="text" readOnly disabled={isLocked} value={provinceName} placeholder="Tự động điền..." className="w-full px-4 py-2.5 rounded-xl glass-input text-sm bg-slate-800 text-slate-400 disabled:opacity-60" />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Phường/Xã *</label>
+                    <select required disabled={isLocked} value={wardName} onChange={e => setWardName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300 disabled:opacity-60">
+                      <option value="">-- Chọn Phường/Xã --</option>
+                      {wards.map(w => (
+                        <option key={w.code} value={w.name}>{w.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Khu Vực (Loại 1,2,3)</label>
+                    <select disabled={isLocked} value={admissionArea} onChange={e => setAdmissionArea(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300 disabled:opacity-60">
+                      <option value="KV1">Khu vực 1 (KV1): Các xã thuộc vùng dân tộc và miền núi, bãi ngang ven biển, hải đảo, biên giới</option>
+                      <option value="KV2-NT">Khu vực 2 - Nông thôn (KV2-NT): Nông thôn không thuộc KV1, KV2, KV3</option>
+                      <option value="KV2">Khu vực 2 (KV2): Thị xã, TP trực thuộc tỉnh, huyện ngoại thành TP TTTW</option>
+                      <option value="KV3">Khu vực 3 (KV3): Các quận nội thành của TP trực thuộc trung ương</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               {/* SPECIAL POLICY / TUITION FEE EXEMPTION CATEGORY (READ-ONLY) */}
@@ -1043,7 +1190,7 @@ export const MyProfile = () => {
                         disabled={isLocked}
                         value={member.fullName}
                         onChange={(e) => handleUpdateFamilyMember(member.id, 'fullName', e.target.value)}
-                        placeholder="VD: DƯƠNG VĂN TÍNH"
+                        placeholder="VD: NGUYỄN VĂN A"
                         className="w-full px-3 py-2 rounded-xl glass-input text-xs font-bold text-white uppercase disabled:opacity-60"
                       />
                     </div>
@@ -1096,9 +1243,9 @@ export const MyProfile = () => {
                       <input
                         type="text"
                         disabled={isLocked}
-                        value={member.phone}
-                        onChange={(e) => handleUpdateFamilyMember(member.id, 'phone', e.target.value)}
-                        placeholder="0979535006"
+                        value={member.phoneNumber}
+                        onChange={(e) => handleUpdateFamilyMember(member.id, 'phoneNumber', e.target.value)}
+                        placeholder="0987654321"
                         className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono disabled:opacity-60"
                       />
                     </div>
@@ -1179,32 +1326,154 @@ export const MyProfile = () => {
         ========================================================================= */}
         {activeTab === 'academic' && (
           <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6">
-            <h3 className="text-sm font-bold text-white border-b border-slate-800 pb-3">
-              Lịch Sử Học Tập Bậc Trung Học Phổ Thông (THPT)
-            </h3>
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <h3 className="text-sm font-bold text-white">Quá trình học tập (ghi rõ thời gian/trường học PTTH) (*)</h3>
+              {!isLocked && (
+                <button
+                  type="button"
+                  onClick={handleAddAcademicHistory}
+                  className="px-3 py-1 bg-teal-500/20 text-teal-400 rounded-lg text-xs hover:bg-teal-500/30 transition-colors"
+                >
+                  + Thêm dòng
+                </button>
+              )}
+            </div>
 
-            <div className="space-y-4">
-              {academicHistory.map((item, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
-                  <div className="font-bold text-teal-400">{item.grade}</div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Trường THPT:</span>
-                    <span className="text-white font-medium">{item.school || '-'}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Tỉnh/TP:</span>
-                    <span className="text-slate-200">{item.province || '-'}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Học lực:</span>
-                    <span className="text-emerald-400 font-semibold">{item.academicRank}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">Hạnh kiểm:</span>
-                    <span className="text-emerald-400 font-semibold">{item.conduct}</span>
-                  </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-800/50 text-teal-400">
+                  <tr>
+                    <th className="p-3 rounded-tl-xl w-12 text-center">STT</th>
+                    <th className="p-3 w-32">Từ</th>
+                    <th className="p-3 w-32">Đến</th>
+                    <th className="p-3">Trường</th>
+                    <th className="p-3 rounded-tr-xl">Ghi chú</th>
+                    {!isLocked && <th className="p-3 w-12"></th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/50 bg-slate-900/30">
+                  {academicHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={isLocked ? 5 : 6} className="p-6 text-center text-slate-500 italic">
+                        Không có dữ liệu để hiển thị
+                      </td>
+                    </tr>
+                  ) : (
+                    academicHistory.map((item, idx) => (
+                      <tr key={item.id} className="hover:bg-slate-800/20 transition-colors">
+                        <td className="p-3 text-center">{idx + 1}</td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            disabled={isLocked}
+                            value={item.fromTime || ''}
+                            onChange={(e) => handleUpdateAcademicHistory(item.id, 'fromTime', e.target.value)}
+                            placeholder="VD: 9/2020"
+                            className="w-full px-2 py-1.5 rounded-lg glass-input text-xs disabled:opacity-60"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            disabled={isLocked}
+                            value={item.toTime || ''}
+                            onChange={(e) => handleUpdateAcademicHistory(item.id, 'toTime', e.target.value)}
+                            placeholder="VD: 5/2023"
+                            className="w-full px-2 py-1.5 rounded-lg glass-input text-xs disabled:opacity-60"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            disabled={isLocked}
+                            value={item.schoolName || ''}
+                            onChange={(e) => handleUpdateAcademicHistory(item.id, 'schoolName', e.target.value)}
+                            placeholder="Tên trường PTTH"
+                            className="w-full px-2 py-1.5 rounded-lg glass-input text-xs disabled:opacity-60"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            disabled={isLocked}
+                            value={item.notes || ''}
+                            onChange={(e) => handleUpdateAcademicHistory(item.id, 'notes', e.target.value)}
+                            placeholder="Ghi chú"
+                            className="w-full px-2 py-1.5 rounded-lg glass-input text-xs disabled:opacity-60"
+                          />
+                        </td>
+                        {!isLocked && (
+                          <td className="p-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAcademicHistory(item.id)}
+                              className="p-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                              title="Xóa"
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="pt-6 border-t border-slate-800 space-y-4 text-xs text-slate-300">
+              <h4 className="font-bold text-white mb-3">Các hoạt động tham gia</h4>
+              
+              <label className="flex items-center space-x-2 cursor-pointer w-fit">
+                <input
+                  type="checkbox"
+                  disabled={isLocked}
+                  checked={hasBeenClassMonitor}
+                  onChange={(e) => setHasBeenClassMonitor(e.target.checked)}
+                  className="accent-teal-500 rounded bg-slate-800 border-slate-700"
+                />
+                <span>Đã từng làm cán bộ lớp</span>
+              </label>
+
+              <label className="flex items-center space-x-2 cursor-pointer w-fit">
+                <input
+                  type="checkbox"
+                  disabled={isLocked}
+                  checked={hasBeenYouthUnionOfficer}
+                  onChange={(e) => setHasBeenYouthUnionOfficer(e.target.checked)}
+                  className="accent-teal-500 rounded bg-slate-800 border-slate-700"
+                />
+                <span>Đã từng làm cán bộ Đoàn</span>
+              </label>
+
+              <label className="flex items-center space-x-2 cursor-pointer w-fit">
+                <input
+                  type="checkbox"
+                  disabled={isLocked}
+                  checked={hasParticipatedInExcellentStudentTeam}
+                  onChange={(e) => setHasParticipatedInExcellentStudentTeam(e.target.checked)}
+                  className="accent-teal-500 rounded bg-slate-800 border-slate-700"
+                />
+                <span>Đã tham gia đội tuyển thi HSG</span>
+              </label>
+
+              <div className="pt-2">
+                <label className="block font-medium mb-1 text-slate-400">Liệt kê chi tiết giải thưởng (Cấp thi? Môn thi nào? Đạt giải gì?)</label>
+                <textarea
+                  disabled={isLocked}
+                  value={awardDetails}
+                  onChange={(e) => setAwardDetails(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl glass-input text-xs disabled:opacity-60 min-h-[60px]"
+                  placeholder="Nhập chi tiết giải thưởng..."
+                />
+              </div>
+
+              <div className="pt-2">
+                <label className="block font-medium mb-1 text-slate-400">Trường hiện đang làm (Do Admin cấp)</label>
+                <div className="px-3 py-2 rounded-xl bg-slate-900/50 border border-slate-700 text-teal-400 font-semibold min-h-[34px] flex items-center">
+                  {currentRoleInSchool || 'Chưa phân công'}
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         )}

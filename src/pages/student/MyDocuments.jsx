@@ -56,19 +56,33 @@ export const MyDocuments = () => {
 
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
-    if (!docFile) {
+    if (!docFile || docFile.length === 0) {
       setToast({ message: 'Vui lòng chọn file tài liệu để đính kèm.', type: 'warning' });
       return;
     }
 
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append('documentType', docType);
-      formData.append('file', docFile);
+      // Vì docFile giờ là một mảng (Array) do hỗ trợ tải lên nhiều file (đặc biệt là CCCD 2 mặt)
+      // Ta sẽ lặp qua từng file và gọi API tải lên lần lượt
+      for (let i = 0; i < docFile.length; i++) {
+        const file = docFile[i];
+        const formData = new FormData();
+        
+        formData.append('documentType', docType);
+        
+        // Nếu tải lên nhiều file cùng lúc, thêm hậu tố (1), (2) vào tên cho dễ phân biệt
+        let finalDocName = file.name;
+        if (docFile.length > 1) {
+            finalDocName = `[Phần ${i + 1}] ` + file.name;
+        }
+        formData.append('documentName', finalDocName);
+        formData.append('file', file);
 
-      await documentService.uploadMyDocument(formData);
-      setToast({ message: 'Tải lên tài liệu thành công!', type: 'success' });
+        await documentService.uploadMyDocument(formData);
+      }
+      
+      setToast({ message: `Tải lên thành công ${docFile.length} tài liệu!`, type: 'success' });
       setIsModalOpen(false);
       setDocFile(null);
       fetchMyDocuments();
@@ -98,7 +112,7 @@ export const MyDocuments = () => {
       const type = (d.documentType || '').toLowerCase();
       const target = catName.toLowerCase();
       return type.includes(target) || target.includes(type) ||
-        (target.includes('cccd') && (type.includes('cccd') || type.includes('căn cước')));
+        (target.includes('cccd') && (type.includes('cccd') || type.includes('căn cước') || type.includes('identity')));
     });
   };
 
@@ -254,7 +268,10 @@ export const MyDocuments = () => {
                   </div>
 
                   <div className="flex flex-col items-end space-y-2">
-                    <ReviewStatusBadge status={doc.reviewStatus || doc.status} />
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-teal-500/10 text-teal-400 border border-teal-500/30 flex items-center space-x-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                      <span>Đã nộp</span>
+                    </span>
                     <button
                       onClick={() => setPreviewDocUrl(doc.fileUrl)}
                       className="text-xs text-teal-400 hover:underline font-bold flex items-center space-x-1 cursor-pointer"
@@ -299,12 +316,12 @@ export const MyDocuments = () => {
         <form onSubmit={handleUploadSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Chọn Loại Tài Liệu
+              Danh mục đã chọn
             </label>
             <select
               value={docType}
-              onChange={(e) => setDocType(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl glass-input text-xs"
+              disabled
+              className="w-full px-4 py-2.5 rounded-xl glass-input text-xs opacity-70 cursor-not-allowed bg-slate-900/50"
             >
               {DOCUMENT_CATEGORIES.map(cat => (
                 <option key={cat.name} value={cat.name}>
@@ -312,19 +329,28 @@ export const MyDocuments = () => {
                 </option>
               ))}
             </select>
+            <p className="text-[10px] text-teal-400 mt-1.5 ml-1">
+              * Danh mục này đã bị khóa theo thẻ bạn vừa chọn ở ngoài.
+            </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              File Đính Kèm (PDF hoặc Ảnh)
+              File Đính Kèm (Hỗ trợ chọn nhiều ảnh)
             </label>
             <input
               type="file"
               required
+              multiple
               accept="application/pdf,image/*"
-              onChange={(e) => setDocFile(e.target.files[0] || null)}
+              onChange={(e) => setDocFile(Array.from(e.target.files))}
               className="w-full px-4 py-2.5 rounded-xl glass-input text-xs text-slate-300 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-600 file:text-white"
             />
+            {docType.toLowerCase().includes('căn cước') && (
+              <p className="text-[10px] text-rose-400 mt-1.5 ml-1">
+                ⚠️ Đối với CCCD, bạn có thể quét/chọn cùng lúc 2 ảnh (Mặt trước + Mặt sau) để tải lên một lượt!
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
@@ -360,3 +386,5 @@ export const MyDocuments = () => {
     </div>
   );
 };
+
+export default MyDocuments;

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/Modal';
-import { DocumentLightboxModal } from '../../components/DocumentLightboxModal';
 import { studentService } from '../../services/studentService';
 import { documentService } from '../../services/documentService';
-import { getImageUrl, formatDateTime } from '../../utils/formatters';
-import { ReviewStatusBadge, StudentStatusBadge } from '../../components/StatusBadge';
-import { IconFileText, IconCheckCircle, IconXCircle, IconUsers } from '../../components/Icons';
+import { vietnamProvincesService } from '../../services/vietnamProvincesService';
+import { getImageUrl, formatDateTime, formatDate } from '../../utils/formatters';
+import { StudentStatusBadge } from '../../components/StatusBadge';
+import { IconFileText } from '../../components/Icons';
+import { DocumentLightboxModal } from '../../components/DocumentLightboxModal';
 
 export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }) => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -16,11 +17,23 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
 
   // Extended Profile Info
   const [profile, setProfile] = useState(null);
+  const [identityInfo, setIdentityInfo] = useState(null);
   const [fullName, setFullName] = useState('');
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState('Nam');
   const [placeOfBirth, setPlaceOfBirth] = useState('');
+  const [ethnicity, setEthnicity] = useState('');
+  const [nationality, setNationality] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
+  const [currentRoleInSchool, setCurrentRoleInSchool] = useState('');
+  
+  // Regional Info
+  const [phoneCodeInput, setPhoneCodeInput] = useState('');
+  const [provinceName, setProvinceName] = useState('');
+  const [wardName, setWardName] = useState('');
+  const [regionType, setRegionType] = useState('KV2');
+  const [provinces, setProvinces] = useState([]);
+  const [wards, setWards] = useState([]);
 
   // Academic attributes
   const [facultyName, setFacultyName] = useState('');
@@ -30,9 +43,16 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
 
   // Contact State
   const [address, setAddress] = useState('');
+  const [temporaryAddress, setTemporaryAddress] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [guardianName, setGuardianName] = useState('');
   const [guardianPhone, setGuardianPhone] = useState('');
+  const [guardianRelationship, setGuardianRelationship] = useState('');
+  const [familyMembers, setFamilyMembers] = useState([]);
+  // Ngoại trú
+  const [residenceType, setResidenceType] = useState('');
+  const [landlordName, setLandlordName] = useState('');
+  const [landlordPhone, setLandlordPhone] = useState('');
 
   // Documents & Pinned Quick Preview
   const [documents, setDocuments] = useState([]);
@@ -42,7 +62,31 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
     if (isOpen && student) {
       loadStudentData();
     }
+    
+    vietnamProvincesService.getProvinces()
+      .then(data => setProvinces(data))
+      .catch(err => console.error(err));
   }, [isOpen, student]);
+
+  useEffect(() => {
+    if (phoneCodeInput && provinces.length > 0) {
+      const matched = provinces.find(p => p.code == phoneCodeInput);
+      if (matched) {
+        setProvinceName(matched.name);
+        vietnamProvincesService.getWardsByProvince(matched.code)
+          .then(w => setWards(w))
+          .catch(err => console.error(err));
+      } else {
+        setProvinceName('');
+        setWards([]);
+        setWardName('');
+      }
+    } else {
+      setProvinceName('');
+      setWards([]);
+      setWardName('');
+    }
+  }, [phoneCodeInput, provinces]);
 
   const loadStudentData = async () => {
     if (!student) return;
@@ -50,10 +94,11 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
     setError('');
     setMessage('');
     try {
-      const [profData, contData, docsData] = await Promise.allSettled([
+      const [profData, contData, docsData, identData] = await Promise.allSettled([
         studentService.getProfile(student.id),
         studentService.getContact(student.id),
         documentService.getStudentDocuments(student.id),
+        studentService.getIdentity(student.id),
       ]);
 
       if (profData.status === 'fulfilled' && profData.value) {
@@ -63,10 +108,14 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
         setDob(val.dateOfBirth ? val.dateOfBirth.substring(0, 10) : val.dob ? val.dob.substring(0, 10) : '');
         setGender(val.gender || 'Nam');
         setPlaceOfBirth(val.placeOfBirth || '');
+        setEthnicity(val.ethnicity || '');
+        setNationality(val.nationality || '');
+        setRegionType(val.regionType || 'KV2');
         setFacultyName(val.facultyName || student.facultyName || '');
         setMajorName(val.majorName || student.majorName || '');
         setClassName(val.className || student.className || '');
         setAcademicStatus(val.academicStatus || student.academicStatus || 'Studying');
+        setCurrentRoleInSchool(val.currentRoleInSchool || '');
       } else {
         setFacultyName(student.facultyName || '');
         setMajorName(student.majorName || '');
@@ -76,28 +125,42 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
 
       if (contData.status === 'fulfilled' && contData.value) {
         setAddress(contData.value.address || '');
+        setTemporaryAddress(contData.value.temporaryAddress || '');
         setPhoneNumber(contData.value.phoneNumber || '');
         setGuardianName(contData.value.guardianName || '');
-        setGuardianPhone(contData.value.guardianPhone || '');
+        setGuardianPhone(contData.value.guardianPhoneNumber || contData.value.guardianPhone || '');
+        setGuardianRelationship(contData.value.guardianRelationship || '');
+        setFamilyMembers(contData.value.familyMembers || []);
+        setResidenceType(contData.value.residenceType || '');
+        setLandlordName(contData.value.landlordName || '');
+        setLandlordPhone(contData.value.landlordPhone || '');
       }
 
       let docsList = docsData.status === 'fulfilled' && docsData.value ? [...docsData.value] : [];
 
-      if (student?.identity?.frontImageUrl && !docsList.some((d) => d.fileUrl === student.identity.frontImageUrl)) {
+      let ident = null;
+      if (identData.status === 'fulfilled' && identData.value) {
+        ident = identData.value;
+        setIdentityInfo(ident);
+      } else {
+        setIdentityInfo(null);
+      }
+
+      if (ident?.frontImageUrl && !docsList.some((d) => d.fileUrl === ident.frontImageUrl)) {
         docsList.push({
           id: 'cccd-front',
           documentName: 'Ảnh CCCD (Mặt trước)',
           documentType: 'Identity',
-          fileUrl: student.identity.frontImageUrl,
+          fileUrl: ident.frontImageUrl,
           status: 'Approved',
         });
       }
-      if (student?.identity?.backImageUrl && !docsList.some((d) => d.fileUrl === student.identity.backImageUrl)) {
+      if (ident?.backImageUrl && !docsList.some((d) => d.fileUrl === ident.backImageUrl)) {
         docsList.push({
           id: 'cccd-back',
           documentName: 'Ảnh CCCD (Mặt sau)',
           documentType: 'Identity',
-          fileUrl: student.identity.backImageUrl,
+          fileUrl: ident.backImageUrl,
           status: 'Approved',
         });
       }
@@ -143,9 +206,16 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
     try {
       const formData = new FormData();
       formData.append('FullName', fullName);
-      if (dob) formData.append('Dob', dob);
+      if (dob) {
+        formData.append('Dob', dob);
+        formData.append('DateOfBirth', dob);
+      }
       formData.append('Gender', gender);
       formData.append('PlaceOfBirth', placeOfBirth);
+      formData.append('Ethnicity', ethnicity);
+      formData.append('Nationality', nationality);
+      formData.append('RegionType', regionType);
+      formData.append('CurrentRoleInSchool', currentRoleInSchool);
       if (avatarFile) formData.append('Avatar', avatarFile);
 
       await studentService.updateProfile(student.id, formData);
@@ -168,9 +238,15 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
     try {
       await studentService.updateContact(student.id, {
         address,
+        temporaryAddress,
         phoneNumber,
         guardianName,
-        guardianPhone,
+        guardianPhoneNumber: guardianPhone,
+        guardianRelationship,
+        residenceType,
+        landlordName,
+        landlordPhone,
+        familyMembers
       });
       setMessage('Cập nhật Thông tin liên hệ thành công!');
       if (onUpdateSuccess) onUpdateSuccess();
@@ -385,8 +461,8 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
                     <span className="text-[11px] font-semibold text-slate-200 truncate w-full">
                       {doc.documentName || doc.documentType || 'Giấy tờ'}
                     </span>
-                    <span className="text-[9px] text-teal-400 font-mono">
-                      {doc.reviewStatus || doc.status || 'Đã ghim'}
+                    <span className="text-[9px] text-emerald-400 font-mono">
+                      Đã nộp
                     </span>
                   </div>
                 );
@@ -396,36 +472,46 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-800 space-x-6 text-xs font-semibold">
+        <div className="flex border-b border-slate-800 space-x-6 text-xs font-semibold overflow-x-auto pb-1 scrollbar-hide">
           <button
             onClick={() => setActiveTab('profile')}
-            className={`pb-3 transition-colors border-b-2 ${
+            className={`pb-3 transition-colors border-b-2 whitespace-nowrap ${
               activeTab === 'profile'
                 ? 'border-teal-500 text-teal-400 font-bold'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            Hồ sơ Lý lịch & Ảnh Avatar
+            Hồ sơ Lý lịch & Avatar
           </button>
           <button
             onClick={() => setActiveTab('contact')}
-            className={`pb-3 transition-colors border-b-2 ${
+            className={`pb-3 transition-colors border-b-2 whitespace-nowrap ${
               activeTab === 'contact'
                 ? 'border-teal-500 text-teal-400 font-bold'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            Thông tin Liên hệ & Phụ Huynh
+            Liên hệ & Phụ Huynh
           </button>
           <button
-            onClick={() => setActiveTab('documents')}
-            className={`pb-3 transition-colors border-b-2 ${
-              activeTab === 'documents'
+            onClick={() => setActiveTab('identity')}
+            className={`pb-3 transition-colors border-b-2 whitespace-nowrap ${
+              activeTab === 'identity'
                 ? 'border-teal-500 text-teal-400 font-bold'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            Quản lý Duyệt Tài liệu ({documents.length})
+            Thông tin CCCD/Định danh
+          </button>
+          <button
+            onClick={() => setActiveTab('residence')}
+            className={`pb-3 transition-colors border-b-2 whitespace-nowrap ${
+              activeTab === 'residence'
+                ? 'border-teal-500 text-teal-400 font-bold'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Thông Tin Ngoại Trú
           </button>
         </div>
 
@@ -504,6 +590,82 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
                       className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                      Dân tộc
+                    </label>
+                    <input
+                      type="text"
+                      value={ethnicity}
+                      onChange={(e) => setEthnicity(e.target.value)}
+                      placeholder="VD: Kinh, Tày..."
+                      className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                      Quốc tịch
+                    </label>
+                    <input
+                      type="text"
+                      value={nationality}
+                      onChange={(e) => setNationality(e.target.value)}
+                      placeholder="VD: Việt Nam"
+                      className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-teal-300 uppercase tracking-wider mb-1">
+                      Trường hiện đang làm (Phân công)
+                    </label>
+                    <select
+                      value={currentRoleInSchool}
+                      onChange={(e) => setCurrentRoleInSchool(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl glass-input text-xs bg-teal-900/20 border-teal-500/30 text-teal-100"
+                    >
+                      <option value="">Chưa phân công (Sinh viên thường)</option>
+                      <option value="Lớp trưởng lớp">Lớp trưởng lớp</option>
+                      <option value="Trợ giảng">Trợ giảng</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* HỘ KHẨU / VÙNG MIỀN */}
+                <div className="border-t border-slate-800 pt-5 mt-2">
+                  <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-4">
+                    Hộ Khẩu / Vùng Miền
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Mã Vùng Tỉnh/TP</label>
+                      <input type="text" value={phoneCodeInput} onChange={e => setPhoneCodeInput(e.target.value)} placeholder="Nhập mã vùng (VD: 1, 79)" className="w-full px-4 py-2.5 rounded-xl glass-input text-sm border-teal-500/30 bg-teal-900/10" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Tỉnh/Thành Phố</label>
+                      <input type="text" readOnly value={provinceName} placeholder="Tự động điền..." className="w-full px-4 py-2.5 rounded-xl glass-input text-sm bg-slate-800 text-slate-400" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Phường/Xã</label>
+                      <select value={wardName} onChange={e => setWardName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300">
+                        <option value="">-- Chọn Phường/Xã --</option>
+                        {wards.map(w => (
+                          <option key={w.code} value={w.name}>{w.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1 uppercase text-[10px] tracking-wider">Khu Vực (Loại 1,2,3)</label>
+                      <select value={regionType} onChange={e => setRegionType(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300">
+                        <option value="KV1">Khu vực 1 (KV1)</option>
+                        <option value="KV2-NT">Khu vực 2 - NT (KV2-NT)</option>
+                        <option value="KV2">Khu vực 2 (KV2)</option>
+                        <option value="KV3">Khu vực 3 (KV3)</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
 
                 <div>
@@ -538,9 +700,9 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
             {activeTab === 'contact' && (
               <form onSubmit={handleUpdateContact} className="space-y-4 py-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-1">
                     <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                      Địa chỉ thường trú / Chỗ ở hiện tại
+                      Địa chỉ thường trú (HKTT)
                     </label>
                     <input
                       type="text"
@@ -551,7 +713,7 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
                     />
                   </div>
 
-                  <div>
+                  <div className="sm:col-span-1">
                     <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
                       Số Điện Thoại Sinh viên
                     </label>
@@ -589,6 +751,19 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
                       className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                      Mối quan hệ
+                    </label>
+                    <input
+                      type="text"
+                      value={guardianRelationship}
+                      onChange={(e) => setGuardianRelationship(e.target.value)}
+                      placeholder="VD: Cha, Mẹ, Anh/Chị..."
+                      className="w-full px-3.5 py-2 rounded-xl glass-input text-xs"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex justify-end pt-3">
@@ -604,105 +779,194 @@ export const StudentDetailModal = ({ isOpen, onClose, student, onUpdateSuccess }
                     )}
                   </button>
                 </div>
+
+                {familyMembers && familyMembers.length > 0 && (
+                  <div className="mt-6 pt-4 border-t border-slate-700/50">
+                    <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-3">Danh Sách Thành Viên Gia Đình</h3>
+                    <div className="space-y-3">
+                      {familyMembers.map((fm, idx) => (
+                        <div key={idx} className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60">
+                          <div className="flex justify-between items-start mb-2 border-b border-slate-700/50 pb-2">
+                            <div>
+                              <span className="font-bold text-emerald-300 text-xs">{fm.fullName}</span>
+                              <span className="ml-2 px-2 py-0.5 rounded text-[10px] bg-slate-700 text-slate-300">{fm.relationship}</span>
+                              {fm.isEmergencyContact && <span className="ml-2 px-2 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30">Khẩn cấp</span>}
+                            </div>
+                            <span className="text-slate-400 text-[11px] font-mono">{fm.phoneNumber || 'Không có SĐT'}</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div className="flex justify-between"><span className="text-slate-400">Năm sinh:</span> <span className="text-slate-200">{fm.birthYear || '---'}</span></div>
+                            <div className="flex justify-between"><span className="text-slate-400">Nghề nghiệp:</span> <span className="text-slate-200">{fm.job || '---'}</span></div>
+                            <div className="flex justify-between sm:col-span-2"><span className="text-slate-400">Thường trú:</span> <span className="text-slate-200">{fm.permanentAddress || '---'}</span></div>
+                            <div className="flex justify-between sm:col-span-2"><span className="text-slate-400">Nơi ở hiện tại:</span> <span className="text-slate-200">{fm.currentAddress || '---'}</span></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </form>
             )}
 
-            {/* TAB 3: DOCUMENTS */}
-            {activeTab === 'documents' && (
+            {/* TAB 3: IDENTITY */}
+            {activeTab === 'identity' && (
               <div className="space-y-4 py-2">
-                {documents.length === 0 ? (
+                {!identityInfo ? (
                   <div className="p-8 text-center text-slate-400 text-xs">
-                    Sinh viên này chưa tải lên tài liệu vật lý nào.
+                    Sinh viên này chưa cập nhật thông tin Căn cước công dân.
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {documents.map((doc) => (
-                      <div
-                        key={doc.id}
-                        className="p-4 rounded-2xl glass-card border border-slate-800 flex flex-col gap-4"
-                      >
-                        <div className="flex items-center justify-between gap-4 w-full">
-                          <div className="flex items-center space-x-3">
-                            <div className="p-2.5 rounded-xl bg-slate-800 text-teal-400">
-                              <IconFileText className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h4 className="text-xs font-bold text-white">{doc.documentName || doc.documentType || 'Tài liệu vật lý'}</h4>
-                              <span className="text-[10px] text-slate-400 block font-mono mt-0.5">
-                                Ngày tải: {formatDateTime(doc.createdAt)}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center space-x-3">
-                            <ReviewStatusBadge status={doc.reviewStatus || doc.status} />
-                            <a
-                              href={getImageUrl(doc.fileUrl)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium"
-                            >
-                              Xem File Gốc
-                            </a>
-
-                            <div className="flex items-center space-x-1">
-                              {(!doc.reviewStatus || doc.reviewStatus === 'Pending' || doc.reviewStatus === 'Chờ duyệt') && (
-                                <>
-                                  <button
-                                    onClick={() => handleReviewDoc(doc.id, true)}
-                                    className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
-                                    title="Duyệt"
-                                  >
-                                    <IconCheckCircle className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleReviewDoc(doc.id, false)}
-                                    className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
-                                    title="Từ chối"
-                                  >
-                                    <IconXCircle className="w-4 h-4" />
-                                  </button>
-                                </>
-                              )}
-                              <button
-                                onClick={() => handleDeleteDoc(doc.id)}
-                                className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 ml-1"
-                                title="Xóa tài liệu"
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Image Preview Area */}
-                        {doc.fileUrl && /\.(jpe?g|png|gif|webp)$/i.test(doc.fileUrl) && (
-                          <div className="w-full bg-slate-900/50 rounded-xl overflow-hidden flex justify-center border border-slate-700/50 p-2">
-                            <img
-                              src={getImageUrl(doc.fileUrl)}
-                              alt={doc.documentName || 'Preview'}
-                              className="max-w-full h-auto object-contain max-h-[300px] rounded-lg"
-                            />
-                          </div>
-                        )}
-
-                        {/* PDF Preview Area */}
-                        {doc.fileUrl && /\.pdf$/i.test(doc.fileUrl) && (
-                          <div className="w-full bg-slate-900/50 rounded-xl overflow-hidden flex justify-center border border-slate-700/50 p-2 h-[400px]">
-                            <iframe
-                              src={getImageUrl(doc.fileUrl)}
-                              title={doc.documentName || 'PDF Preview'}
-                              className="w-full h-full rounded-lg border-0"
-                            />
-                          </div>
-                        )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Identity Card 1 */}
+                    <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                      <h4 className="text-teal-400 font-bold text-xs uppercase mb-2 flex items-center space-x-2">
+                        <span>Thông tin thẻ CCCD</span>
+                      </h4>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Số CCCD:</span>
+                        <span className="text-white font-mono text-xs">{identityInfo.idNumber || '---'}</span>
                       </div>
-                    ))}
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Họ và Tên:</span>
+                        <span className="text-white text-xs">{identityInfo.fullName || '---'}</span>
+                      </div>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Ngày sinh:</span>
+                        <span className="text-white text-xs">
+                          {identityInfo.dateOfBirth ? formatDate(identityInfo.dateOfBirth) : '---'}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Giới tính:</span>
+                        <span className="text-white text-xs">{identityInfo.gender || '---'}</span>
+                      </div>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Quốc tịch:</span>
+                        <span className="text-white text-xs">{identityInfo.nationality || '---'}</span>
+                      </div>
+                    </div>
+
+                    {/* Identity Card 2 */}
+                    <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                      <h4 className="text-emerald-400 font-bold text-xs uppercase mb-2 flex items-center space-x-2">
+                        <span>Thông tin Cư trú & Cấp phát</span>
+                      </h4>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Quê quán:</span>
+                        <span className="text-white text-xs text-right truncate w-2/3" title={identityInfo.placeOfOrigin}>{identityInfo.placeOfOrigin || '---'}</span>
+                      </div>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Thường trú:</span>
+                        <span className="text-white text-xs text-right truncate w-2/3" title={identityInfo.placeOfResidence}>{identityInfo.placeOfResidence || '---'}</span>
+                      </div>
+
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Ngày cấp:</span>
+                        <span className="text-white text-xs">
+                          {identityInfo.issueDate ? formatDate(identityInfo.issueDate) : '---'}
+                        </span>
+                      </div>
+                      
+                      <div className="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span className="text-slate-400 text-[11px]">Nơi cấp:</span>
+                        <span className="text-white text-xs text-right truncate w-2/3" title={identityInfo.issuePlace}>{identityInfo.issuePlace || '---'}</span>
+                      </div>
+                      
+                      <div className="flex justify-between pt-1">
+                        <span className="text-slate-400 text-[11px]">Trạng thái xác thực:</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                          identityInfo.verificationStatus === 'Verified' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 
+                          identityInfo.verificationStatus === 'Pending' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 
+                          'bg-slate-700/50 text-slate-300 border border-slate-600'
+                        }`}>
+                          {identityInfo.verificationStatus === 'Verified' ? 'Đã xác thực' : 
+                           identityInfo.verificationStatus === 'Pending' ? 'Chờ duyệt' : 'Chưa có'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
+            )}
+
+            {/* TAB 4: RESIDENCE */}
+            {activeTab === 'residence' && (
+              <form onSubmit={handleUpdateContact} className="space-y-4 py-2">
+                <div className="p-4 rounded-2xl bg-slate-900/60 border border-teal-500/20">
+                  <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-4 flex items-center space-x-2">
+                    <span>🏠 Thông Tin Khai Báo Cư Trú Ngoại Trú / Ký Túc Xá</span>
+                  </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Hình thức ở</label>
+                      <select
+                        value={residenceType}
+                        onChange={(e) => setResidenceType(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl glass-input text-xs"
+                      >
+                        <option value="Trọ ngoại trú">Trọ ngoại trú</option>
+                        <option value="Ký túc xá">Ký túc xá trường</option>
+                        <option value="Ở cùng gia đình">Ở cùng gia đình</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Họ tên chủ hộ trọ / Quản lý KTX</label>
+                      <input
+                        type="text"
+                        value={landlordName}
+                        onChange={(e) => setLandlordName(e.target.value)}
+                        placeholder="VD: Nguyễn Văn A"
+                        className="w-full px-3 py-2 rounded-xl glass-input text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Số điện thoại chủ hộ trọ / BQL KTX</label>
+                      <input
+                        type="text"
+                        value={landlordPhone}
+                        onChange={(e) => setLandlordPhone(e.target.value)}
+                        placeholder="0988xxxxxx"
+                        className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-300 font-medium mb-1">Địa chỉ tạm trú chi tiết</label>
+                      <input
+                        type="text"
+                        value={temporaryAddress}
+                        onChange={(e) => setTemporaryAddress(e.target.value)}
+                        placeholder="Số nhà, đường, phường/xã..."
+                        className="w-full px-3 py-2 rounded-xl glass-input text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-3">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-lg shadow-teal-600/30 flex items-center space-x-2"
+                  >
+                    {submitting ? (
+                      <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <span>Lưu Cập Nhật Ngoại Trú</span>
+                    )}
+                  </button>
+                </div>
+              </form>
             )}
           </>
         )}

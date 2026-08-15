@@ -9,6 +9,8 @@ export const parseJwt = (token) => {
     const userId = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || decoded.nameid || decoded.sub || '';
     const email = decoded['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || decoded.email || '';
     const studentCode = decoded.StudentCode || decoded.studentCode || '';
+    const studentIdStr = decoded.StudentId || decoded.studentId;
+    const studentId = studentIdStr ? parseInt(studentIdStr, 10) : null;
     const schoolIdStr = decoded.SchoolId || decoded.schoolId;
     const schoolId = schoolIdStr ? parseInt(schoolIdStr, 10) : null;
     const isFirstLoginStr = decoded.IsFirstLogin || decoded.isFirstLogin;
@@ -22,6 +24,7 @@ export const parseJwt = (token) => {
       userId,
       email,
       studentCode,
+      studentId,
       role,
       schoolId,
       isFirstLogin,

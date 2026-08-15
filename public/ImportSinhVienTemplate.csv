@@ -1,0 +1,3 @@
+MSSV,Họ và Tên,Email,Khoa,Ngành,Lớp,Giới Tính (Nam/Nữ/Khác),Ngày Sinh (MM/DD/YYYY),Nơi Sinh,Dân Tộc,Quốc Tịch,Khu Vực (KV1/KV2-NT/KV2/KV3),Số Điện Thoại,Địa Chỉ Thường Trú,Địa Chỉ Tạm Trú,Tên Phụ Huynh/Người Giám Hộ,SĐT Phụ Huynh,Quan Hệ (Ba/Mẹ/...),Loại Cư Trú (Ký túc xá/Trọ ngoại trú/Ở cùng gia đình),Tên Chủ Trọ/QL KTX,SĐT Chủ Trọ
+SV001,Nguyễn Văn A,sv0001@school.edu.vn,Khoa CNTT,Kỹ thuật Phần mềm,K26-KTPM01,Nam,01/15/2004,Hà Nội,Kinh,Việt Nam,KV2,0988123456,123 Cầu Giấy Hà Nội,456 Xuân Thủy Hà Nội,Nguyễn Văn B,0909123456,Ba,Trọ ngoại trú,Trần Thị C,0912345678
+SV002,Trần Thị B,sv0002@school.edu.vn,Khoa Kinh Tế,Quản trị Kinh doanh,K26-QTKD02,Nữ,11/20/2004,Đà Nẵng,Kinh,Việt Nam,KV1,0988654321,789 Hải Phòng Đà Nẵng,Ký túc xá khu A,,,,,Ký túc xá,,

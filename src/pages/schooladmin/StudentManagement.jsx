@@ -5,6 +5,7 @@ import { Pagination } from '../../components/Pagination';
 import { Modal } from '../../components/Modal';
 import { StudentDetailModal } from './StudentDetailModal';
 import { Toast } from '../../components/Toast';
+import { vietnamProvincesService } from '../../services/vietnamProvincesService';
 import {
   IconUsers,
   IconPlus,
@@ -44,6 +45,22 @@ export const StudentManagement = () => {
   const [className, setClassName] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Add Form - Expanded Info
+  const [fullName, setFullName] = useState('');
+  const [dob, setDob] = useState('');
+  const [gender, setGender] = useState('Nam');
+  const [idNumber, setIdNumber] = useState('');
+  const [issueDate, setIssueDate] = useState('');
+  const [issuePlace, setIssuePlace] = useState('');
+  
+  // Regional Info
+  const [phoneCodeInput, setPhoneCodeInput] = useState('');
+  const [provinceName, setProvinceName] = useState('');
+  const [wardName, setWardName] = useState('');
+  const [regionType, setRegionType] = useState('KV2');
+  const [provinces, setProvinces] = useState([]);
+  const [wards, setWards] = useState([]);
 
   // Academic Edit Form
   const [editAcademicFaculty, setEditAcademicFaculty] = useState('');
@@ -86,7 +103,33 @@ export const StudentManagement = () => {
 
   useEffect(() => {
     fetchStudents(1);
+    
+    // Fetch provinces on load
+    vietnamProvincesService.getProvinces()
+      .then(data => setProvinces(data))
+      .catch(err => console.error(err));
   }, [searchTerm, isActiveFilter, facultyFilter, majorFilter, classFilter]);
+
+  // Handle phone code input change
+  useEffect(() => {
+    if (phoneCodeInput && provinces.length > 0) {
+      const matched = provinces.find(p => p.code == phoneCodeInput);
+      if (matched) {
+        setProvinceName(matched.name);
+        vietnamProvincesService.getWardsByProvince(matched.code)
+          .then(w => setWards(w))
+          .catch(err => console.error(err));
+      } else {
+        setProvinceName('');
+        setWards([]);
+        setWardName('');
+      }
+    } else {
+      setProvinceName('');
+      setWards([]);
+      setWardName('');
+    }
+  }, [phoneCodeInput, provinces]);
 
   const handleGenerateRandomPassword = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -106,6 +149,15 @@ export const StudentManagement = () => {
         facultyName: facultyName,
         majorName: majorName,
         className: className,
+        fullName: fullName,
+        dateOfBirth: dob ? dob : null,
+        gender: gender,
+        idNumber: idNumber,
+        issueDate: issueDate ? issueDate : null,
+        issuePlace: issuePlace,
+        province: provinceName,
+        ward: wardName,
+        regionType: regionType
       });
       setToast({ message: `Tạo sinh viên ${studentCode} thành công! Đã tự động gửi email thông báo mật khẩu.`, type: 'success' });
       setIsAddModalOpen(false);
@@ -115,6 +167,16 @@ export const StudentManagement = () => {
       setMajorName('');
       setClassName('');
       setPassword('');
+      setFullName('');
+      setDob('');
+      setGender('Nam');
+      setIdNumber('');
+      setIssueDate('');
+      setIssuePlace('');
+      setPhoneCodeInput('');
+      setProvinceName('');
+      setWardName('');
+      setRegionType('KV2');
       fetchStudents(page);
     } catch (err) {
       console.error('Lỗi tạo sinh viên:', err);
@@ -127,7 +189,7 @@ export const StudentManagement = () => {
     }
   };
 
-  // Parse CSV / Text lines (MSSV, Email, Khoa, Ngành, Lớp or TAB separated)
+  // Parse CSV / Text lines
   const handleParseRawText = (text) => {
     setRawTextData(text);
     const lines = text.split('\n');
@@ -138,20 +200,53 @@ export const StudentManagement = () => {
       // Skip header lines
       if (clean.toLowerCase().includes('mssv') || clean.toLowerCase().includes('mã sv')) return;
 
-      const parts = clean.split(/[,;\t]+/);
-      if (parts.length >= 2) {
-        const code = parts[0].trim();
-        const em = parts[1].trim();
-        const fac = parts[2] ? parts[2].trim() : '';
-        const maj = parts[3] ? parts[3].trim() : '';
-        const cls = parts[4] ? parts[4].trim() : '';
+      // Use standard CSV split, handling potential quotes if needed, but simple split by comma is fine for the template
+      const separator = clean.includes('\t') ? '\t' : (clean.includes(';') ? ';' : ',');
+      const parts = clean.split(separator);
+      
+      if (parts.length >= 3) {
+        const code = parts[0] ? parts[0].trim() : '';
+        const fullName = parts[1] ? parts[1].trim() : '';
+        const em = parts[2] ? parts[2].trim() : '';
+        
         if (code && em) {
+          let parsedDob = parts[7] ? parts[7].trim() : null;
+          if (parsedDob === '') {
+            parsedDob = null;
+          } else if (parsedDob) {
+            // Cố gắng chuyển sang YYYY-MM-DD
+            try {
+              const d = new Date(parsedDob);
+              if (!isNaN(d.getTime())) {
+                parsedDob = d.toISOString().split('T')[0];
+              }
+            } catch (e) {
+              console.error(e);
+            }
+          }
+
           items.push({
             studentCode: code,
+            fullName: fullName,
             email: em,
-            facultyName: fac,
-            majorName: maj,
-            className: cls,
+            facultyName: parts[3] ? parts[3].trim() : '',
+            majorName: parts[4] ? parts[4].trim() : '',
+            className: parts[5] ? parts[5].trim() : '',
+            gender: parts[6] ? parts[6].trim() : '',
+            dateOfBirth: parsedDob,
+            placeOfBirth: parts[8] ? parts[8].trim() : '',
+            ethnicity: parts[9] ? parts[9].trim() : '',
+            nationality: parts[10] ? parts[10].trim() : '',
+            regionType: parts[11] ? parts[11].trim() : '',
+            phoneNumber: parts[12] ? parts[12].trim() : '',
+            address: parts[13] ? parts[13].trim() : '',
+            temporaryAddress: parts[14] ? parts[14].trim() : '',
+            guardianName: parts[15] ? parts[15].trim() : '',
+            guardianPhoneNumber: parts[16] ? parts[16].trim() : '',
+            guardianRelationship: parts[17] ? parts[17].trim() : '',
+            residenceType: parts[18] ? parts[18].trim() : '',
+            landlordName: parts[19] ? parts[19].trim() : '',
+            landlordPhone: parts[20] ? parts[20].trim() : ''
           });
         }
       }
@@ -543,7 +638,73 @@ export const StudentManagement = () => {
             </div>
           </div>
 
-          <div>
+          <div className="border-t border-slate-800 pt-4 mt-4">
+            <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-3">Thông Tin Cá Nhân & CCCD</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Họ và Tên *</label>
+                <input type="text" required value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Nguyễn Văn A" className="w-full px-4 py-2.5 rounded-xl glass-input text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Giới Tính</label>
+                <select value={gender} onChange={e => setGender(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300">
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                  <option value="Khác">Khác</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Ngày Sinh</label>
+                <input type="date" value={dob} onChange={e => setDob(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Số CCCD</label>
+                <input type="text" value={idNumber} onChange={e => setIdNumber(e.target.value)} placeholder="00120..." className="w-full px-4 py-2.5 rounded-xl glass-input text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Ngày Cấp</label>
+                <input type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Nơi Cấp</label>
+                <input type="text" value={issuePlace} onChange={e => setIssuePlace(e.target.value)} placeholder="Cục CS QLHC..." className="w-full px-4 py-2.5 rounded-xl glass-input text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800 pt-4 mt-4">
+            <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider mb-3">Hộ Khẩu / Vùng Miền</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Mã Vùng Tỉnh/TP</label>
+                <input type="text" value={phoneCodeInput} onChange={e => setPhoneCodeInput(e.target.value)} placeholder="Nhập mã vùng (VD: 1, 79)" className="w-full px-4 py-2.5 rounded-xl glass-input text-sm border-teal-500/30 bg-teal-900/10" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Tỉnh/Thành Phố</label>
+                <input type="text" readOnly value={provinceName} placeholder="Tự động điền..." className="w-full px-4 py-2.5 rounded-xl glass-input text-sm bg-slate-800 text-slate-400" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Phường/Xã *</label>
+                <select required value={wardName} onChange={e => setWardName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300">
+                  <option value="">-- Chọn Phường/Xã --</option>
+                  {wards.map(w => (
+                    <option key={w.code} value={w.name}>{w.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Khu Vực (Loại 1,2,3)</label>
+                <select value={regionType} onChange={e => setRegionType(e.target.value)} className="w-full px-4 py-2.5 rounded-xl glass-input text-sm text-slate-300">
+                  <option value="KV1">Khu vực 1 (KV1): Các xã thuộc vùng dân tộc và miền núi, bãi ngang ven biển, hải đảo, biên giới</option>
+                  <option value="KV2-NT">Khu vực 2 - Nông thôn (KV2-NT): Nông thôn không thuộc KV1, KV2, KV3</option>
+                  <option value="KV2">Khu vực 2 (KV2): Thị xã, TP trực thuộc tỉnh, huyện ngoại thành TP TTTW</option>
+                  <option value="KV3">Khu vực 3 (KV3): Các quận nội thành của TP trực thuộc trung ương</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800 pt-4 mt-4">
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
                 Mật khẩu Tạm thời *
@@ -597,9 +758,20 @@ export const StudentManagement = () => {
       {/* Batch Import Excel / CSV Modal */}
       <Modal isOpen={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} title="Nhập Danh Sách Sinh Viên Từ Excel / CSV" maxWidth="max-w-4xl">
         <div className="space-y-4">
-          <p className="text-xs text-slate-300">
-            Định dạng mỗi dòng: <code className="bg-slate-800 px-1.5 py-0.5 rounded text-teal-300">MSSV, Email, Khoa, Ngành, Lớp</code> (hoặc cách nhau bởi tab / dấu phẩy). Hệ thống tự động sinh mật khẩu tạm thời và gửi Email.
-          </p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+            <p className="text-xs text-teal-100">
+              Hệ thống tự động sinh mật khẩu tạm thời và gửi Email. File nhập cần tuân thủ 21 cột (bao gồm Profile & Ngoại trú). 
+              <br />
+              Dấu phân cách: <code className="bg-slate-800 px-1.5 py-0.5 rounded text-teal-300">Dấu phẩy (,)</code> hoặc <code className="bg-slate-800 px-1.5 py-0.5 rounded text-teal-300">Tab</code>.
+            </p>
+            <a 
+              href="/ImportSinhVienTemplate.csv" 
+              download
+              className="mt-2 sm:mt-0 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold whitespace-nowrap"
+            >
+              ⬇️ Tải Xuống File Mẫu (.csv)
+            </a>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -622,7 +794,7 @@ export const StudentManagement = () => {
                 rows={4}
                 value={rawTextData}
                 onChange={(e) => handleParseRawText(e.target.value)}
-                placeholder={"SV001, sv001@school.edu.vn, Khoa CNTT, Kỹ thuật Phần mềm, K26-KTPM01\nSV002, sv002@school.edu.vn, Khoa Kinh Tế, Quản trị Kinh doanh, K26-QTKD02"}
+                placeholder={"SV001, Nguyễn Văn A, sv001@school.edu.vn, Khoa CNTT, Kỹ thuật Phần mềm, K26-KTPM01, Nam, 01/15/2004, Hà Nội, Kinh, Việt Nam, KV2, 0988123456, 123 Cầu Giấy, 456 Xuân Thủy, Nguyễn Văn B, 0909123456, Ba, Trọ ngoại trú, Trần Thị C, 0912345678"}
                 className="w-full px-3 py-2 rounded-xl glass-input text-xs font-mono"
               />
             </div>

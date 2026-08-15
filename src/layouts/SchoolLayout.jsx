@@ -31,8 +31,9 @@ export const SchoolLayout = () => {
   const schoolAdminNav = [
     { label: 'Tổng quan Trường', path: '/schooladmin', icon: IconBuilding },
     { label: 'Quản lý Sinh viên', path: '/schooladmin/students', icon: IconUsers },
-    { label: 'Duyệt Sửa thông tin CCCD', path: '/schooladmin/edit-requests', icon: IconScan },
+    { label: 'Duyệt sửa thông tin hồ sơ sinh viên', path: '/schooladmin/edit-requests', icon: IconScan },
     { label: 'Đối tượng Đặc biệt', path: '/schooladmin/special-categories', icon: IconTag },
+    { label: 'Quản lý Cấp giấy tờ', path: '/schooladmin/paper-requests', icon: IconFileText },
     { label: 'Nhật ký Hoạt động', path: '/schooladmin/audit-logs', icon: IconFileText },
     { label: 'Đổi mật khẩu', path: '/change-password', icon: IconKey },
   ];
@@ -42,6 +43,7 @@ export const SchoolLayout = () => {
     { label: 'Hồ sơ Cá nhân & Biểu mẫu', path: '/student/profile', icon: IconUsers },
     { label: 'Tài liệu Vật lý Upload', path: '/student/documents', icon: IconUpload },
     { label: 'Đăng ký Ưu đãi', path: '/student/special-categories', icon: IconTag },
+    { label: 'Yêu cầu Cấp giấy tờ', path: '/student/paper-requests', icon: IconFileText },
     { label: 'Đổi mật khẩu', path: '/change-password', icon: IconKey },
   ];
 
