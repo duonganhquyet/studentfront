@@ -10,4 +10,12 @@ export const auditLogService = {
     const response = await axiosInstance.get('/audit-logs/school', { params });
     return response.data;
   },
+
+  exportSchoolAuditLogsToExcel: async (params = {}) => {
+    const response = await axiosInstance.get('/audit-logs/school/export-excel', {
+      params,
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

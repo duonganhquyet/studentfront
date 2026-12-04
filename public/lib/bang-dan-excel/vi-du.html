@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BangDanExcel — ví dụ</title>
+<!--
+  Trang ví dụ chạy độc lập: mở thẳng tệp này bằng trình duyệt (kể cả file://), không cần máy chủ.
+  Quy trình thử: chọn (kéo chuột) vùng ô trong "Dữ liệu mẫu" → Ctrl+C → bấm vào ô đầu của bảng bên dưới → Ctrl+V.
+-->
+<link rel="stylesheet" href="bangDanExcel.css">
+<style>
+    :root { --bde-chinh: #0f766e; }          /* đổi màu thư viện bằng biến CSS — thử đổi giá trị này */
+    body { margin: 0; padding: 16px 20px 40px; font: 14px/1.5 system-ui, "Segoe UI", sans-serif; color: #1f2937; background: #f8fafc; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 24px 0 6px; }
+    p { margin: 4px 0 8px; color: #475569; }
+    .hang { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    button { padding: 6px 12px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+    button.chinh { background: #0f766e; border-color: #0f766e; color: #fff; }
+    table.mau { border-collapse: collapse; background: #fff; }
+    table.mau th, table.mau td { border: 1px solid #cbd5e1; padding: 4px 10px; text-align: left; }
+    table.mau th { background: #f1f5f9; }
+    #vungBang { height: 340px; }
+    pre { margin: 8px 0 0; padding: 10px; max-height: 220px; overflow: auto; border-radius: 6px; background: #0f172a; color: #e2e8f0; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<h1>BangDanExcel — ví dụ</h1>
+<p>Dán dữ liệu từ Excel / Google Sheets vào bảng, kiểm tra, lấy dữ liệu ra. Không phụ thuộc thư viện nào.</p>
+
+<h2>1. Dữ liệu mẫu để copy</h2>
+<p>Kéo chuột chọn các ô (có hoặc không có dòng tiêu đề đều được), nhấn Ctrl+C.</p>
+<table class="mau">
+    <thead><tr><th>Mã học viên</th><th>Họ tên</th><th>Số điện thoại</th><th>Cán bộ hướng dẫn</th></tr></thead>
+    <tbody>
+        <tr><td>2410001</td><td>Nguyễn Văn An</td><td>0912345678</td><td>TS. Trần Thị Bình</td></tr>
+        <tr><td>2410002</td><td>Lê Thị Cẩm</td><td>0987654321</td><td>PGS. Nguyễn Văn Dũng</td></tr>
+        <tr><td>2410003</td><td>Phạm Quốc Huy</td><td>12345</td><td>TS. Không Có Tên</td></tr>
+        <tr><td>2410001</td><td>Hoàng Gia Khánh</td><td>0901112233</td><td>TS. Trần Thị Bình</td></tr>
+    </tbody>
+</table>
+
+<h2>2. Bảng dán trực tiếp</h2>
+<p>Bấm vào ô đầu của bảng rồi Ctrl+V. Cột có dấu * là bắt buộc; mã học viên không được trùng; số điện thoại phải đủ 10 số.</p>
+<div class="hang">
+    <button id="nutMau">Điền dữ liệu mẫu</button>
+    <button id="nutKiemTra" class="chinh">Kiểm tra</button>
+    <button id="nutLay">Lấy dữ liệu (JSON)</button>
+    <button id="nutXoa">Xóa hết</button>
+</div>
+<div id="vungBang"></div>
+<pre id="ketQua">// Dữ liệu lấy ra sẽ hiện ở đây</pre>
+
+<h2>3. Hộp thoại nhập liệu dựng sẵn</h2>
+<p>Có sẵn quy trình dán → kiểm tra → lưu → báo kết quả. Ở đây "máy chủ" là hàm giả lập: tên cán bộ <b>Nguyễn Văn Dũng</b> trùng 2 người, <b>Không Có Tên</b> không tồn tại.</p>
+<div class="hang"><button id="nutHop" class="chinh">Mở hộp thoại nhập liệu</button></div>
+
+<script src="bangDanExcel.js"></script>
+<script>
+    const COT = [
+        { truong: "Ma_sv", tieuDe: "Mã học viên", rong: 130, batBuoc: true, khongTrung: true, tenKhac: ["Mã SV"] },
+        { truong: "Ho_ten", tieuDe: "Họ tên", batBuoc: true },
+        { truong: "Sdt", tieuDe: "Số điện thoại", rong: 140, mau: /^0\d{9}$/, thongBaoMau: "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0." },
+        { truong: "Ten_cb", tieuDe: "Cán bộ hướng dẫn", rong: 220, danhSach: ["TS. Trần Thị Bình", "PGS. Nguyễn Văn Dũng"] },
+    ];
+    const MAU = [
+        { Ma_sv: "2410001", Ho_ten: "Nguyễn Văn An", Sdt: "0912345678", Ten_cb: "TS. Trần Thị Bình" },
+        { Ma_sv: "2410002", Ho_ten: "Lê Thị Cẩm", Sdt: "0987654321", Ten_cb: "PGS. Nguyễn Văn Dũng" },
+        { Ma_sv: "2410003", Ho_ten: "Phạm Quốc Huy", Sdt: "12345", Ten_cb: "TS. Không Có Tên" },
+        { Ma_sv: "2410001", Ho_ten: "Hoàng Gia Khánh", Sdt: "0901112233", Ten_cb: "TS. Trần Thị Bình" },
+    ];
+    const ra = document.getElementById("ketQua");
+    const $ = id => document.getElementById(id);
+
+    // ---- 2. Bảng dán trực tiếp ----
+    const bang = BangDanExcel.tao("#vungBang", {
+        cot: COT,
+        onDan: t => { ra.textContent = `// Đã dán ${t.soDong} dòng × ${t.soCot} cột` + (t.boTieuDe ? " (bỏ dòng tiêu đề)" : "") + (t.cotThua ? `, bỏ ${t.cotThua} cột thừa` : ""); },
+    });
+    $("nutMau").onclick = () => bang.datDuLieu(MAU);
+    $("nutKiemTra").onclick = () => {
+        bang.xoaDanhDau();
+        const n = bang.kiemTra();
+        ra.textContent = n ? `// Còn ${n} ô cần sửa (tô màu trong bảng)` : "// Dữ liệu hợp lệ";
+        const o = bang.oCanSuaDauTien();
+        if (o) bang.focus(o.dong, o.truong);
+    };
+    $("nutLay").onclick = () => { ra.textContent = JSON.stringify(bang.layDuLieu({ kemSoDong: true }), null, 2); };
+    $("nutXoa").onclick = () => { bang.xoaHet(); ra.textContent = "// Đã xóa"; };
+
+    // ---- 3. Hộp thoại nhập liệu ----
+    const nghi = ms => new Promise(r => setTimeout(r, ms));
+    const CAN_BO = {
+        "ts. trần thị bình": [{ ma: "CB01", ten: "TS. Trần Thị Bình" }],
+        "pgs. nguyễn văn dũng": [{ ma: "CB02", ten: "PGS. Nguyễn Văn Dũng · Bộ môn Toán" }, { ma: "CB07", ten: "PGS. Nguyễn Văn Dũng · Bộ môn Lý" }],
+    };
+
+    const hop = BangDanExcel.hopThoai({
+        tieuDe: "Nhập danh sách học viên",
+        ghiChu: "Cán bộ hướng dẫn nhập đủ học hàm học vị + họ tên. VD: TS. Trần Thị Bình",
+        cot: COT,
+        // Bước kiểm tra với "máy chủ": đối chiếu cán bộ. Lỗi → tô ô; trùng tên → cho chọn ngay trong ô; trả về dòng đã có Ma_cb.
+        kiemTra: async (dsDong, b) => {
+            await nghi(500);
+            return dsDong.map(r => {
+                const ds = r.Ten_cb ? (CAN_BO[r.Ten_cb.toLowerCase()] || []) : null;
+                const hang = { ...r, Ma_cb: "" };
+                if (ds === null) return hang;
+                if (!ds.length) b.danhDauLoi(r._dong, "Ten_cb", `Không tìm thấy cán bộ “${r.Ten_cb}”.`, false);
+                else if (ds.length === 1) hang.Ma_cb = ds[0].ma;
+                else {
+                    const truoc = b.layLuaChon(r._dong, "Ten_cb") || "";   // giữ lựa chọn của lần Lưu trước
+                    b.datLuaChon(r._dong, "Ten_cb", {
+                        nhan: `— Trùng tên ${ds.length} cán bộ, chọn một —`,
+                        luaChon: ds.map(x => ({ giaTri: x.ma, chu: `${x.ma} · ${x.ten}` })),
+                        daChon: ds.some(x => x.ma === truoc) ? truoc : "",
+                    });
+                    hang.Ma_cb = b.layLuaChon(r._dong, "Ten_cb");
+                }
+                return hang;
+            });
+        },
+        // Bước lưu "máy chủ": từng dòng 300ms; dòng có mã 9999 bị từ chối để xem cách tô lỗi.
+        luu: async (dsDong, tienDo) => {
+            const daLuu = [], loi = [];
+            for (let i = 0; i < dsDong.length; i++) {
+                await nghi(300);
+                if (dsDong[i].duLieu.Ma_sv === "9999") loi.push({ dong: dsDong[i].dong, truong: "Ma_sv", thongBao: "Mã học viên này đã được nhập trước đó." });
+                else daLuu.push(dsDong[i].dong);
+                tienDo(((i + 1) / dsDong.length) * 100);
+            }
+            console.log("Đã gửi lưu:", dsDong);
+            return { daLuu, loi };
+        },
+        onXong: kq => console.log("Lưu xong", kq),
+    });
+    $("nutHop").onclick = () => hop.mo();
+</script>
+</body>
+</html>

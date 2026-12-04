@@ -1,0 +1,726 @@
+﻿/* =====================================================================
+   IN-AN.CSS — toàn bộ kiểu của thư viện in-an (phiên bản 2.1.0). Hướng dẫn: README.md cùng thư mục.
+
+   Một tệp, hai phần:
+     PHẦN 1. Giao diện modal xem trước — áp ở trang chính. Mọi class có tiền tố "in-an-".
+     PHẦN 2. Kiểu của CHÍNH bản in (thể thức NĐ 30/2020) — chỉ áp bên trong iframe xem trước và iframe
+             dựng Excel, nơi <html class="in-an-ban-in"> và mỗi bản là <section class="ban-in">.
+             Bộ chọn bọc trong :where(...) nên KHÔNG ảnh hưởng trang chính và KHÔNG tăng độ ưu tiên:
+             css riêng của mẫu (vd "table.bang{font-size:11pt}") vẫn ghi đè được như viết thường.
+
+   in-an.js tự chèn tệp này lên đầu <head> khi mở modal lần đầu (nếu trang chưa tự nạp), và nạp nó bên
+   trong iframe bản in. @page (khổ giấy, lề, số trang) do in-an.js ghi theo từng mẫu, không đặt ở đây.
+
+   Đổi giao diện: KHÔNG sửa tệp này — đặt biến ở :root hoặc .in-an trong CSS của dự án:
+     --in-an-mau-chinh   màu nút In, viền ô đang nhập      (mặc định #2563eb)
+     --in-an-mau-excel   màu nút Xuất Excel                  (#15803d)
+     --in-an-mau-loi     màu báo lỗi                         (#dc2626)
+     --in-an-font        phông giao diện                     (system-ui…)
+     --in-an-co-chu      cỡ chữ giao diện                    (14px)
+     --in-an-z           z-index của modal                   (1080: trên modal Bootstrap 1055, dưới toast 1090)
+     --in-an-nen-xem     nền vùng xem trước                  (#5f6368)
+     --in-an-bo-goc      bo góc nút/ô nhập                   (6px)
+     --in-an-rong-tuy-chon  độ rộng mặc định panel Tùy chọn  (300px; người dùng kéo dãn được, in-an.js nhớ lại)
+   Đổi kiểu bản in cho một mẫu: khai css: "…" trong InAn.dangKy (xem README mục 6.2).
+   ===================================================================== */
+
+
+/* #####################################################################
+   PHẦN 1. GIAO DIỆN MODAL XEM TRƯỚC (trang chính)
+   ##################################################################### */
+
+html.in-an-khoa-cuon {
+    overflow: hidden;
+}
+
+.in-an {
+    position: fixed;
+    inset: 0;
+    z-index: var(--in-an-z, 1080);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    margin: 0;
+    background: var(--in-an-nen-xem, #5f6368);
+    color: #212529;
+    font-family: var(--in-an-font, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    font-size: var(--in-an-co-chu, 14px);
+    line-height: 1.5;
+    text-align: left;
+    outline: none;
+}
+
+.in-an[hidden] {
+    display: none;
+}
+
+.in-an *,
+.in-an *::before,
+.in-an *::after {
+    box-sizing: border-box;
+}
+
+.in-an [hidden] {
+    display: none !important;
+}
+
+/* ---------- Icon (SVG nét, theo màu chữ) ---------- */
+.in-an .in-an-icon {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    vertical-align: middle;
+}
+
+/* ---------- Thanh công cụ ---------- */
+.in-an-thanh {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #fff;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.in-an-ten {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-right: auto;
+    font-weight: 600;
+}
+
+.in-an .in-an-icon-ten {
+    width: 1.4em;
+    height: 1.4em;
+    color: var(--in-an-mau-chinh, #2563eb);
+}
+
+.in-an-tieu-de {
+    overflow: hidden;
+    font-size: 1.07em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.in-an-so-trang {
+    color: #6c757d;
+    font-size: .93em;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* ---------- Nút ---------- */
+.in-an .in-an-nut {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid #ced4da;
+    border-radius: var(--in-an-bo-goc, 6px);
+    background: #fff;
+    color: #495057;
+    font: inherit;
+    font-size: .93em;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.in-an .in-an-nut:hover:not(:disabled) {
+    background: #f1f3f5;
+    border-color: #adb5bd;
+}
+
+.in-an .in-an-nut:focus-visible,
+.in-an .in-an-lien-ket:focus-visible {
+    outline: 2px solid var(--in-an-mau-chinh, #2563eb);
+    outline-offset: 2px;
+}
+
+.in-an .in-an-nut:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.in-an .in-an-nut-chinh {
+    border-color: var(--in-an-mau-chinh, #2563eb);
+    background: var(--in-an-mau-chinh, #2563eb);
+    color: #fff;
+}
+
+.in-an .in-an-nut-chinh:hover:not(:disabled) {
+    border-color: var(--in-an-mau-chinh, #2563eb);
+    background: var(--in-an-mau-chinh, #2563eb);
+    filter: brightness(.9);
+}
+
+.in-an .in-an-nut-excel {
+    border-color: var(--in-an-mau-excel, #15803d);
+    color: var(--in-an-mau-excel, #15803d);
+}
+
+.in-an .in-an-nut-excel:hover:not(:disabled) {
+    border-color: var(--in-an-mau-excel, #15803d);
+    background: var(--in-an-mau-excel, #15803d);
+    color: #fff;
+}
+
+/* Nhóm nút dính liền (thu phóng) */
+.in-an-nhom-nut {
+    display: inline-flex;
+}
+
+.in-an .in-an-nhom-nut > .in-an-nut {
+    border-radius: 0;
+}
+
+.in-an .in-an-nhom-nut > .in-an-nut + .in-an-nut {
+    margin-left: -1px;
+}
+
+.in-an .in-an-nhom-nut > .in-an-nut:first-child {
+    border-radius: var(--in-an-bo-goc, 6px) 0 0 var(--in-an-bo-goc, 6px);
+}
+
+.in-an .in-an-nhom-nut > .in-an-nut:last-child {
+    border-radius: 0 var(--in-an-bo-goc, 6px) var(--in-an-bo-goc, 6px) 0;
+}
+
+.in-an .in-an-ty-le {
+    min-width: 4.25em;
+}
+
+.in-an .in-an-nut-tron {
+    min-height: 28px;
+    padding: 2px 6px;
+    border-color: transparent;
+    background: transparent;
+    color: inherit;
+}
+
+.in-an .in-an-lien-ket {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--in-an-mau-chinh, #2563eb);
+    font: inherit;
+    font-size: .93em;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ---------- Thanh báo lỗi (xuất Excel hỏng…) ---------- */
+.in-an-bao-loi {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: #fef2f2;
+    border-bottom: 1px solid #fecaca;
+    color: var(--in-an-mau-loi, #dc2626);
+}
+
+.in-an-bao-loi-chu {
+    flex: 1;
+    min-width: 0;
+}
+
+/* ---------- Vùng xem trước ---------- */
+.in-an-than {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.in-an-vung {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.in-an .in-an-khung {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    background: var(--in-an-nen-xem, #5f6368);
+}
+
+.in-an-cho {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    background: rgba(60, 64, 67, .78);
+    color: #fff;
+    text-align: center;
+}
+
+.in-an .in-an-icon-loi {
+    display: none;
+    width: 40px;
+    height: 40px;
+    color: #fca5a5;
+}
+
+.in-an-cho.loi .in-an-xoay { display: none; }
+.in-an-cho.loi .in-an-icon-loi { display: block; }
+
+/* Vòng quay chờ */
+.in-an-xoay {
+    display: inline-block;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 3px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: in-an-xoay .75s linear infinite;
+}
+
+.in-an-xoay-nho {
+    width: 1em;
+    height: 1em;
+    border-width: 2px;
+}
+
+@keyframes in-an-xoay {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .in-an-xoay { animation-duration: 1.5s; }
+}
+
+/* ---------- Tay kéo đổi độ rộng panel Tùy chọn ----------
+   Nằm giữa vùng xem và panel; margin âm để không chiếm chỗ, vạch màu hiện khi rê/kéo/focus. */
+.in-an-keo {
+    display: none;
+    flex: none;
+    position: relative;
+    z-index: 1;
+    width: 10px;
+    margin: 0 -5px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+}
+
+.in-an.co-tuy-chon:not(.an-tuy-chon) .in-an-keo {
+    display: block;
+}
+
+.in-an-keo::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 4px;
+    width: 2px;
+    background: transparent;
+    transition: background-color .15s;
+}
+
+.in-an-keo:hover::after,
+.in-an-keo:focus-visible::after,
+.in-an.dang-keo .in-an-keo::after {
+    background: var(--in-an-mau-chinh, #2563eb);
+}
+
+/* Đang kéo: iframe không nhận chuột (không "nuốt" thao tác), không bôi đen chữ. */
+.in-an.dang-keo,
+.in-an.dang-keo * {
+    cursor: col-resize !important;
+    user-select: none;
+}
+
+.in-an.dang-keo .in-an-khung {
+    pointer-events: none;
+}
+
+/* ---------- Panel Tùy chọn ---------- */
+.in-an-tuy-chon {
+    display: none;
+    flex: none;
+    width: var(--in-an-rong-tuy-chon, 300px);   /* in-an.js ghi biến này khi người dùng kéo */
+    padding: 16px;
+    overflow-y: auto;
+    background: #fff;
+    border-left: 1px solid #dee2e6;
+}
+
+.in-an.co-tuy-chon:not(.an-tuy-chon) .in-an-tuy-chon {
+    display: block;
+}
+
+.in-an-tuy-chon-dau {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.in-an-truong {
+    margin-bottom: 10px;
+}
+
+.in-an .in-an-nhan {
+    display: block;
+    margin: 0 0 4px;
+    font-size: .93em;
+    font-weight: 500;
+}
+
+.in-an .in-an-o {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 5px 8px;
+    border: 1px solid #ced4da;
+    border-radius: var(--in-an-bo-goc, 6px);
+    background: #fff;
+    color: #212529;
+    font: inherit;
+    line-height: 1.4;
+}
+
+.in-an textarea.in-an-o {
+    resize: vertical;
+}
+
+.in-an .in-an-o:focus {
+    border-color: var(--in-an-mau-chinh, #2563eb);
+    outline: 2px solid color-mix(in srgb, var(--in-an-mau-chinh, #2563eb) 25%, transparent);
+    outline-offset: 0;
+}
+
+.in-an-goi-y {
+    margin-top: 3px;
+    color: #6c757d;
+    font-size: .86em;
+}
+
+/* ---------- Màn hẹp ---------- */
+@media (max-width: 767.98px) {
+    /* Panel Tùy chọn nổi đè lên vùng xem thay vì chiếm chỗ. */
+    .in-an-tuy-chon {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        width: min(300px, 85vw);
+        box-shadow: -4px 0 16px rgba(0, 0, 0, .2);
+    }
+
+    /* Panel nổi thì không kéo dãn. */
+    .in-an .in-an-keo {
+        display: none !important;
+    }
+
+    /* Tiêu đề một hàng riêng, các nút xuống hàng dưới. */
+    .in-an-thanh {
+        padding: 8px 12px;
+    }
+
+    .in-an-ten {
+        flex: 1 0 100%;
+        margin-right: 0;
+    }
+
+    /* Nút chỉ còn icon (giữ chữ của nút In). */
+    .in-an .in-an-nut:not(.in-an-nut-chinh) > span {
+        display: none;
+    }
+}
+
+
+/* #####################################################################
+   PHẦN 2. BẢN IN — thể thức Nghị định 30/2020/NĐ-CP
+   Times New Roman 13–14pt; lề trên/dưới 20mm, trái 30mm, phải 15mm; số trang ở giữa phía trên,
+   đánh từ trang thứ hai (lề và số trang: in-an.js ghi vào @page của iframe).
+
+   Phạm vi: :where(html.in-an-ban-in) cho body, :where(.ban-in) cho nội dung. Các quy tắc break-*
+   PHẢI neo vào .ban-in (không neo vào html): Paged.js tìm phần tử ngắt trang bằng querySelectorAll
+   trên đoạn nội dung đã tách khỏi trang, nơi không còn <html>.
+   ##################################################################### */
+
+:where(html.in-an-ban-in) body {
+    margin: 0;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 13pt;
+    line-height: 1.35;
+}
+
+:where(.ban-in) p {
+    margin: 0 0 4pt;
+}
+
+/* Mỗi bản (mẫu trả mảng nhiều bản) bắt đầu ở trang mới, đánh số trang lại từ 1; trang đầu mỗi bản
+   (chứa mốc .dau-ban) không in số — in-an.js gắn class trang-dau-ban cho trang đó. */
+.ban-in + .ban-in {
+    break-before: page;
+}
+
+.pagedjs_page.trang-dau-ban .pagedjs_margin-top-center > .pagedjs_margin-content::after {
+    content: none !important;
+}
+
+:where(.ban-in) .ngat-trang {
+    break-after: page;
+}
+
+/* ---------- Tiện ích chữ ---------- */
+:where(.ban-in) .canh-giua { text-align: center; }
+:where(.ban-in) .canh-phai { text-align: right; }
+:where(.ban-in) .canh-deu { text-align: justify; }
+:where(.ban-in) .dam { font-weight: bold; }
+:where(.ban-in) .nghieng { font-style: italic; }
+:where(.ban-in) .hoa { text-transform: uppercase; }
+
+/* ---------- Tiêu đề ---------- */
+:where(.ban-in) .ten-loai {
+    margin: 18pt 0 0;
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+:where(.ban-in) .trich-yeu {
+    margin: 0;
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Đường kẻ ngắn dưới trích yếu */
+:where(.ban-in) .gach-ngan {
+    width: 30%;
+    margin: 3pt auto 10pt;
+    border-top: 1px solid #000;
+}
+
+:where(.ban-in) .tieu-de {
+    margin: 0;
+    font-size: 13.5pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+/* Tiêu đề đặt ngay trên một bảng */
+:where(.ban-in) .tieu-de-bang {
+    margin: 10pt 0 4pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    break-after: avoid;
+}
+
+:where(.ban-in) .ghi-chu-kem {
+    margin: 4pt 0 10pt;
+    font-style: italic;
+    text-align: center;
+}
+
+/* ---------- Quốc hiệu, tên cơ quan (h.quocHieu) ---------- */
+:where(.ban-in) table.quoc-hieu {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 6pt;
+    line-height: 1.25;
+}
+
+:where(.ban-in) table.quoc-hieu td {
+    padding: 0;
+    border: 0;
+    text-align: center;
+    vertical-align: top;
+}
+
+/* 12pt (NĐ 30 cho phép 12–13) để tên cơ quan dài như "THÔNG TIN VÀ TRUYỀN THÔNG" không xuống dòng ở khổ đứng. */
+:where(.ban-in) .qh-trai { width: 45%; }
+:where(.ban-in) .qh-phai { width: 55%; }
+
+:where(.ban-in) .qh-cq-cha {
+    font-size: 12pt;
+    text-transform: uppercase;
+}
+
+:where(.ban-in) .qh-cq {
+    font-size: 12pt;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+:where(.ban-in) .qh-gach {
+    width: 35%;
+    margin: 2pt auto 6pt;
+    border-top: 1px solid #000;
+}
+
+:where(.ban-in) .qh-quoc-hieu {
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+:where(.ban-in) .qh-tieu-ngu {
+    display: inline-block;
+    padding-bottom: 1pt;
+    border-bottom: 1px solid #000;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+:where(.ban-in) .qh-so {
+    font-size: 13pt;
+}
+
+:where(.ban-in) .qh-ngay {
+    margin-top: 8pt;
+    font-size: 13pt;
+    font-style: italic;
+}
+
+/* ---------- Nội dung văn bản ---------- */
+:where(.ban-in) .noi-dung p {
+    margin: 0 0 5pt;
+    text-align: justify;
+    text-indent: 1cm;
+}
+
+:where(.ban-in) .can-cu p {
+    font-style: italic;
+}
+
+/* ---------- Bảng dữ liệu (h.bang) ---------- */
+:where(.ban-in) table.bang {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 12pt;
+    line-height: 1.3;
+}
+
+:where(.ban-in) table.bang th,
+:where(.ban-in) table.bang td {
+    padding: 3pt 5pt;
+    border: 1px solid #000;
+    vertical-align: top;
+    overflow-wrap: break-word;
+}
+
+:where(.ban-in) table.bang th {
+    font-weight: bold;
+    text-align: center;
+    vertical-align: middle;
+}
+
+:where(.ban-in) table.bang tr {
+    break-inside: avoid;
+}
+
+:where(.ban-in) table.bang .dong-nhom td {
+    font-weight: bold;
+    break-after: avoid;
+}
+
+/* Nhóm dòng không tách qua trang (bảng có ô gộp rowspan) */
+:where(.ban-in) table.bang tbody.khong-tach {
+    break-inside: avoid;
+}
+
+/* Bảng không kẻ (danh sách ban kiểm phiếu, kết quả kiểm phiếu…) */
+:where(.ban-in) table.bang-tron {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2pt 0 6pt;
+}
+
+:where(.ban-in) table.bang-tron td {
+    padding: 2pt 4pt;
+    border: 0;
+    vertical-align: top;
+}
+
+/* ---------- Chân văn bản: nơi nhận + chữ ký (h.chanVanBan) ---------- */
+:where(.ban-in) table.chan-van-ban {
+    width: 100%;
+    margin-top: 12pt;
+    border-collapse: collapse;
+    break-inside: avoid;
+}
+
+:where(.ban-in) table.chan-van-ban td {
+    padding: 0;
+    border: 0;
+    vertical-align: top;
+}
+
+:where(.ban-in) .cvb-trai { width: 50%; }
+:where(.ban-in) .cvb-phai { width: 50%; }
+
+:where(.ban-in) .noi-nhan {
+    font-size: 11pt;
+    line-height: 1.3;
+}
+
+:where(.ban-in) .nn-tieu-de {
+    font-size: 12pt;
+    font-style: italic;
+    font-weight: bold;
+}
+
+:where(.ban-in) .chu-ky {
+    text-align: center;
+    break-inside: avoid;
+}
+
+:where(.ban-in) .ck-chuc-vu {
+    font-size: 13pt;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+:where(.ban-in) .ck-ghi-chu {
+    font-style: italic;
+}
+
+:where(.ban-in) .ck-ten {
+    margin-top: 64pt;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+/* ---------- Biểu mẫu điền tay (h.dongKe) ---------- */
+:where(.ban-in) .dong-ke {
+    height: 1.55em;
+    border-bottom: 1px dotted #000;
+}
+
+/* Khối thông tin dạng "Nhãn: giá trị" của biểu mẫu, giấy xác nhận */
+:where(.ban-in) .thong-tin p {
+    margin: 0 0 5pt;
+    text-align: justify;
+}

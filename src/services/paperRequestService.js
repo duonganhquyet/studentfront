@@ -26,5 +26,12 @@ export const paperRequestService = {
   reviewRequest: async (id, data) => {
     const response = await axiosInstance.patch(`/paper-requests/${id}/review`, data);
     return response.data;
-  }
+  },
+
+  exportRequestsToExcel: async () => {
+    const response = await axiosInstance.get('/paper-requests/export-excel', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

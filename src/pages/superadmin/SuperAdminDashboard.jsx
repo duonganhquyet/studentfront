@@ -6,7 +6,17 @@ import { StatCard } from '../../components/StatCard';
 import { Modal } from '../../components/Modal';
 import { ActiveBadge } from '../../components/StatusBadge';
 import { formatDateTime } from '../../utils/formatters';
-import { IconBuilding, IconUsers, IconUserCheck, IconShield, IconRefresh, IconSearch, IconKey } from '../../components/Icons';
+import {
+  IconBuilding,
+  IconUsers,
+  IconUserCheck,
+  IconShield,
+  IconRefresh,
+  IconSearch,
+  IconKey,
+  IconPlus,
+  IconChevronRight,
+} from '../../components/Icons';
 import { Link, useNavigate } from 'react-router-dom';
 
 export const SuperAdminDashboard = () => {
@@ -83,111 +93,152 @@ export const SuperAdminDashboard = () => {
   });
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Top Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 glass-panel rounded-3xl border border-indigo-500/20 relative overflow-hidden">
-        <div className="absolute -right-10 -top-10 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl" />
+    <div className="space-y-6 animate-fade-in">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-slate-200 space-y-6">
+        {/* VÙNG 1: HEADER & CTA */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-50 text-[#1E3A8A] border border-blue-200 text-[11px] font-bold uppercase tracking-wider mb-2">
+              Trung Tâm Điều Hành Hệ Thống Đa Trường (Multi-Tenant)
+            </span>
+            <h1 className="header-title">Tổng Quan Hạ Tầng &amp; Đơn Vị Đào Tạo</h1>
+            <p className="header-subtitle">
+              Giám sát trạng thái hoạt động, số lượng trường trực thuộc, tài khoản quản trị viên và nhật ký bảo mật toàn hệ thống.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={fetchDashboard}
+              disabled={loading}
+              className="btn-sys-secondary"
+            >
+              <IconRefresh className={`w-4 h-4 text-slate-500 ${loading ? 'animate-spin' : ''}`} />
+              <span>Làm mới số liệu</span>
+            </button>
+            <Link to="/superadmin/schools" className="btn-sys-primary">
+              <IconPlus className="w-4 h-4" />
+              <span>Quản lý Trường học</span>
+            </Link>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            {error}
+          </div>
+        )}
+
+        {/* VÙNG 2: KPI STAT CARDS (INITIAL VIEWPORT) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            onClick={() => openSchoolListModal(false)}
+            className="cursor-pointer transition-transform hover:-translate-y-0.5"
+          >
+            <StatCard
+              title="Tổng số Trường"
+              value={data?.totalSchools ?? 0}
+              icon={IconBuilding}
+              subtitle="Nhấp để xem danh sách toàn bộ trường →"
+              accentColor="border-l-[#1E3A8A]"
+              iconBg="bg-blue-50 text-[#1E3A8A] border-blue-200"
+            />
+          </div>
+
+          <div
+            onClick={() => openSchoolListModal(true)}
+            className="cursor-pointer transition-transform hover:-translate-y-0.5"
+          >
+            <StatCard
+              title="Trường Đang Hoạt Động"
+              value={data?.activeSchools ?? 0}
+              icon={IconShield}
+              subtitle="Nhấp để lọc các trường đang mở →"
+              accentColor="border-l-emerald-600"
+              iconBg="bg-emerald-50 text-emerald-700 border-emerald-200"
+            />
+          </div>
+
+          <div
+            onClick={() => navigate('/superadmin/schools')}
+            className="cursor-pointer transition-transform hover:-translate-y-0.5"
+          >
+            <StatCard
+              title="Tổng Sinh Viên Hệ Thống"
+              value={data?.totalStudents ?? 0}
+              icon={IconUsers}
+              subtitle="Sinh viên đang theo học tại các trường"
+              accentColor="border-l-indigo-600"
+              iconBg="bg-indigo-50 text-indigo-700 border-indigo-200"
+            />
+          </div>
+
+          <div
+            onClick={openAdminListModal}
+            className="cursor-pointer transition-transform hover:-translate-y-0.5"
+          >
+            <StatCard
+              title="Quản Trị Viên Trường"
+              value={data?.totalSchoolAdmins ?? 0}
+              icon={IconUserCheck}
+              subtitle="Nhấp để tra cứu tài khoản SchoolAdmin →"
+              accentColor="border-l-amber-500"
+              iconBg="bg-amber-50 text-amber-700 border-amber-200"
+            />
+          </div>
+        </div>
+
+        {/* VÙNG 3: PHÂN HỆ ĐIỀU KHIỂN NHANH */}
         <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-indigo-400">SuperAdmin Control Hub</span>
-          <h1 className="text-2xl font-bold text-white mt-1">Tổng Quan Hệ Thống Quản Lý Đa Trường</h1>
-          <p className="text-xs text-slate-400 mt-1">Giám sát và quản trị hạ tầng toàn bộ các Trường thuộc hệ thống</p>
-        </div>
-        <button
-          onClick={fetchDashboard}
-          disabled={loading}
-          className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors cursor-pointer"
-        >
-          <IconRefresh className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Làm mới dữ liệu</span>
-        </button>
-      </div>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+            Phân Hệ Vận Hành Trọng Tâm
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Link
+              to="/superadmin/schools"
+              className="p-5 rounded-xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-[#2563EB] hover:shadow-md transition-all flex items-center justify-between group"
+            >
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-xl bg-blue-50 text-[#1E3A8A] border border-blue-200 shrink-0 group-hover:scale-105 transition-transform">
+                  <IconBuilding className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#2563EB] transition-colors">
+                    Quản Lý Danh Sách Trường Học &amp; Cấp Quyền Admin
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Khởi tạo trường thành viên mới, cập nhật logo nhận diện, cấp tài khoản SchoolAdmin và khóa/mở quyền truy cập trường.
+                  </p>
+                </div>
+              </div>
+              <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB] transition-colors shrink-0 ml-3">
+                <IconChevronRight className="w-4 h-4" />
+              </div>
+            </Link>
 
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* Stat Cards Grid - Clickable */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div onClick={() => openSchoolListModal(false)} className="cursor-pointer transition-transform hover:-translate-y-1">
-          <StatCard
-            title="Tổng số Trường"
-            value={data?.totalSchools ?? 0}
-            icon={IconBuilding}
-            subtitle="Nhấp để xem tất cả các trường 🔍"
-            gradient="from-indigo-500/20 to-blue-500/20"
-            borderColor="border-indigo-500/30"
-          />
-        </div>
-
-        <div onClick={() => openSchoolListModal(true)} className="cursor-pointer transition-transform hover:-translate-y-1">
-          <StatCard
-            title="Trường đang Hoạt động"
-            value={data?.activeSchools ?? 0}
-            icon={IconShield}
-            subtitle="Nhấp để lọc các trường Active ⚡"
-            gradient="from-emerald-500/20 to-teal-500/20"
-            borderColor="border-emerald-500/30"
-          />
-        </div>
-
-        <div onClick={() => navigate('/superadmin/schools')} className="cursor-pointer transition-transform hover:-translate-y-1">
-          <StatCard
-            title="Tổng số Sinh viên"
-            value={data?.totalStudents ?? 0}
-            icon={IconUsers}
-            subtitle="Sinh viên trên toàn hệ thống"
-            gradient="from-purple-500/20 to-pink-500/20"
-            borderColor="border-purple-500/30"
-          />
-        </div>
-
-        <div onClick={openAdminListModal} className="cursor-pointer transition-transform hover:-translate-y-1">
-          <StatCard
-            title="Quản trị viên Trường"
-            value={data?.totalSchoolAdmins ?? 0}
-            icon={IconUserCheck}
-            subtitle="Nhấp xem Email & Danh sách Admin 🔑"
-            gradient="from-amber-500/20 to-orange-500/20"
-            borderColor="border-amber-500/30"
-          />
-        </div>
-      </div>
-
-      {/* Quick Action Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Link
-          to="/superadmin/schools"
-          className="glass-card p-6 rounded-3xl border border-slate-800 hover:border-indigo-500/40 transition-all flex items-center justify-between group"
-        >
-          <div>
-            <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-400 w-fit mb-4 group-hover:scale-110 transition-transform">
-              <IconBuilding className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Quản lý Trường học</h3>
-            <p className="text-xs text-slate-400 mt-1">Thêm mới trường, sửa logo, thông tin, kích hoạt/khóa trường</p>
+            <Link
+              to="/superadmin/audit-logs"
+              className="p-5 rounded-xl bg-slate-50/80 hover:bg-white border border-slate-200 hover:border-[#2563EB] hover:shadow-md transition-all flex items-center justify-between group"
+            >
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 group-hover:scale-105 transition-transform">
+                  <IconShield className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#2563EB] transition-colors">
+                    Nhật Ký Kiểm Toán Hệ Thống (System Audit Logs)
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Theo dõi lịch sử truy cập, thao tác tạo trường, cấp quyền quản trị và kiểm soát an toàn thông tin đa trường.
+                  </p>
+                </div>
+              </div>
+              <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 group-hover:bg-[#2563EB] group-hover:text-white group-hover:border-[#2563EB] transition-colors shrink-0 ml-3">
+                <IconChevronRight className="w-4 h-4" />
+              </div>
+            </Link>
           </div>
-          <span className="p-3 rounded-full bg-slate-800 text-slate-300 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-            ➔
-          </span>
-        </Link>
-
-        <Link
-          to="/superadmin/audit-logs"
-          className="glass-card p-6 rounded-3xl border border-slate-800 hover:border-teal-500/40 transition-all flex items-center justify-between group"
-        >
-          <div>
-            <div className="p-3 rounded-2xl bg-teal-500/10 text-teal-400 w-fit mb-4 group-hover:scale-110 transition-transform">
-              <IconShield className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Nhật ký Hệ thống (Audit Logs)</h3>
-            <p className="text-xs text-slate-400 mt-1">Theo dõi hành động tạo trường, phân quyền admin, đổi mã bảo mật</p>
-          </div>
-          <span className="p-3 rounded-full bg-slate-800 text-slate-300 group-hover:bg-teal-600 group-hover:text-white transition-colors">
-            ➔
-          </span>
-        </Link>
+        </div>
       </div>
 
       {/* Modal: School Admins List */}
@@ -195,52 +246,55 @@ export const SuperAdminDashboard = () => {
         isOpen={isAdminListModalOpen}
         onClose={() => setIsAdminListModalOpen(false)}
         title="Danh Sách Quản Trị Viên Trường (SchoolAdmin)"
+        subtitle="Tra cứu nhanh các tài khoản quản trị đang vận hành tại từng trường"
         maxWidth="max-w-3xl"
       >
         <div className="space-y-4">
           <div className="relative">
-            <IconSearch className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <IconSearch className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={adminSearch}
               onChange={(e) => setAdminSearch(e.target.value)}
-              placeholder="Tìm theo Email hoặc Tên trường..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl glass-input text-xs"
+              placeholder="Tìm theo Email đăng nhập hoặc Tên trường..."
+              className="w-full pl-10 pr-4 py-2 rounded-lg glass-input text-xs"
             />
           </div>
 
           {adminLoading ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              <span className="inline-block w-5 h-5 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-2" />
-              <p>Đang tải danh sách Admin...</p>
+            <div className="p-8 text-center text-slate-500 text-xs">
+              <span className="inline-block w-5 h-5 border-2 border-blue-200 border-t-[#1E3A8A] rounded-full animate-spin mb-2" />
+              <p>Đang tải danh sách Quản trị viên...</p>
             </div>
           ) : filteredAdmins.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              Chưa có tài khoản SchoolAdmin nào.
+            <div className="p-8 text-center text-slate-500 text-xs bg-slate-50 rounded-xl border border-slate-200">
+              Không tìm thấy tài khoản SchoolAdmin nào phù hợp.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px]">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="admin-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Email Đăng Nhập</th>
-                    <th className="px-4 py-3">Trường Phụ Trách</th>
-                    <th className="px-4 py-3">Trạng Thái</th>
-                    <th className="px-4 py-3">Ngày Tạo</th>
+                    <th>Email Đăng Nhập</th>
+                    <th>Trường Phụ Trách</th>
+                    <th>Trạng Thái</th>
+                    <th>Ngày Khởi Tạo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody>
                   {filteredAdmins.map((adm) => (
-                    <tr key={adm.id} className="hover:bg-slate-800/40">
-                      <td className="px-4 py-3 font-semibold text-white flex items-center space-x-2">
-                        <IconKey className="w-3.5 h-3.5 text-amber-400" />
-                        <span>{adm.email}</span>
+                    <tr key={adm.id}>
+                      <td className="font-semibold text-slate-900">
+                        <div className="flex items-center space-x-2">
+                          <IconKey className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>{adm.email}</span>
+                        </div>
                       </td>
-                      <td className="px-4 py-3 font-medium text-indigo-300">{adm.schoolName}</td>
-                      <td className="px-4 py-3">
+                      <td className="font-semibold text-[#1E3A8A]">{adm.schoolName}</td>
+                      <td>
                         <ActiveBadge isActive={adm.isActive} />
                       </td>
-                      <td className="px-4 py-3 text-slate-400 text-[11px]">{formatDateTime(adm.createdAt)}</td>
+                      <td className="text-slate-500 font-mono text-xs">{formatDateTime(adm.createdAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,34 +313,34 @@ export const SuperAdminDashboard = () => {
       >
         <div className="space-y-4">
           {schoolLoading ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              <span className="inline-block w-5 h-5 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-2" />
+            <div className="p-8 text-center text-slate-500 text-xs">
+              <span className="inline-block w-5 h-5 border-2 border-blue-200 border-t-[#1E3A8A] rounded-full animate-spin mb-2" />
               <p>Đang tải danh sách trường...</p>
             </div>
           ) : filteredSchools.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 text-xs">
-              Không tìm thấy trường nào.
+            <div className="p-8 text-center text-slate-500 text-xs bg-slate-50 rounded-xl border border-slate-200">
+              Không tìm thấy trường học nào.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-900/90 text-slate-400 uppercase tracking-wider text-[11px]">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="admin-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">Mã Trường</th>
-                    <th className="px-4 py-3">Tên Trường</th>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Trạng Thái</th>
+                    <th>Mã Trường</th>
+                    <th>Tên Trường Đào Tạo</th>
+                    <th>Email Liên Hệ</th>
+                    <th>Trạng Thái</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody>
                   {filteredSchools.map((sch) => {
                     const isActive = sch.isActive ?? sch.isSystemActive ?? false;
                     return (
-                      <tr key={sch.id} className="hover:bg-slate-800/40">
-                        <td className="px-4 py-3 font-mono text-indigo-400 font-bold">{sch.schoolCode || sch.code}</td>
-                        <td className="px-4 py-3 font-semibold text-white">{sch.schoolName || sch.name}</td>
-                        <td className="px-4 py-3 text-slate-400">{sch.email || '-'}</td>
-                        <td className="px-4 py-3">
+                      <tr key={sch.id}>
+                        <td className="font-mono text-[#1E3A8A] font-bold">{sch.schoolCode || sch.code}</td>
+                        <td className="font-semibold text-slate-900">{sch.schoolName || sch.name}</td>
+                        <td className="text-slate-500">{sch.email || '—'}</td>
+                        <td>
                           <ActiveBadge isActive={isActive} />
                         </td>
                       </tr>
@@ -299,13 +353,14 @@ export const SuperAdminDashboard = () => {
 
           <div className="pt-2 flex justify-end">
             <button
+              type="button"
               onClick={() => {
                 setIsSchoolListModalOpen(false);
                 navigate('/superadmin/schools');
               }}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+              className="btn-sys-primary"
             >
-              Chuyển đến trang Quản lý Trường học ➔
+              <span>Chuyển đến trang Quản lý Trường học →</span>
             </button>
           </div>
         </div>

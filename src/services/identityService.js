@@ -41,4 +41,19 @@ export const identityService = {
     });
     return response.data;
   },
+
+  toggleLockStatus: async (studentId, isLocked) => {
+    const response = await axiosInstance.patch(`/student-identities/${studentId}/lock-status`, { isLocked });
+    return response.data;
+  },
+
+  getSchoolLockStatus: async () => {
+    const response = await axiosInstance.get('/student-identities/school-lock-status');
+    return response.data;
+  },
+
+  toggleSchoolLockStatus: async (isLocked) => {
+    const response = await axiosInstance.patch('/student-identities/school-lock-status', { isLocked });
+    return response.data;
+  },
 };

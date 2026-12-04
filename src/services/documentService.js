@@ -24,10 +24,10 @@ export const documentService = {
     return response.data;
   },
 
-  reviewDocument: async (documentId, isApproved, rejectionReason = '') => {
+  reviewDocument: async (documentId, status, rejectionReason = '') => {
     const response = await axiosInstance.patch(`/student-documents/${documentId}/review`, {
-      isApproved,
-      rejectionReason,
+      Status: status,
+      RejectionReason: rejectionReason,
     });
     return response.data;
   },

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ví dụ thư viện in-an</title>
+<!-- Không bắt buộc: in-an.js tự chèn in-an.css khi mở modal lần đầu. Tự nạp thì đặt TRƯỚC CSS của dự án. -->
+<link rel="stylesheet" href="in-an.css">
+<style>
+    :root { color-scheme: light; }
+    body { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; background: #f6f7f9; color: #1f2937;
+           font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .phu { margin: 0 0 24px; color: #6b7280; }
+    .canh-bao { display: none; margin: 0 0 20px; padding: 12px 16px; border: 1px solid #fca5a5; border-radius: 8px;
+                background: #fef2f2; color: #991b1b; }
+    .the { margin: 0 0 16px; padding: 16px 20px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+    .the h2 { margin: 0 0 4px; font-size: 17px; }
+    .the p { margin: 0 0 12px; color: #4b5563; }
+    .the code, .phu code { padding: 1px 5px; border-radius: 4px; background: #f3f4f6; font-size: 13px; }
+    button.mo { padding: 7px 14px; border: 1px solid #2563eb; border-radius: 6px; background: #2563eb; color: #fff;
+                font: inherit; cursor: pointer; }
+    button.mo:hover { filter: brightness(.92); }
+    button.mo:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    /* Tùy biến giao diện modal: chỉ đặt biến, không sửa in-an.css */
+    .in-an { --in-an-mau-chinh: #2563eb; }
+</style>
+</head>
+<body>
+
+<h1>Thư viện in-an — ví dụ</h1>
+<p class="phu">Xem trước · In / Lưu PDF · Xuất Excel văn bản theo thể thức NĐ 30/2020. Mọi mẫu dưới đây khai báo ngay trong
+    trang này (xem mã nguồn). Hướng dẫn đầy đủ: <code>README.md</code>.</p>
+
+<div class="canh-bao" id="canhBao">
+    Trang đang mở bằng <code>file://</code> nên bản xem trước không chạy được. Mở qua máy chủ web, ví dụ chạy
+    <code>python -m http.server 8080</code> trong thư mục chứa <code>in-an/</code> rồi vào
+    <code>http://localhost:8080/in-an/vi-du.html</code>.
+</div>
+
+<div class="the">
+    <h2>1. Danh sách có quốc hiệu, bảng nhóm theo đơn vị, chữ ký</h2>
+    <p>Panel <b>Tùy chọn</b>: tên danh sách, số và ngày quyết định, cách sắp xếp. Sửa ô nào bản in dựng lại ngay; giá trị được nhớ
+        (trừ ô khai <code>nho: false</code>).</p>
+    <button type="button" class="mo" id="btnDanhSach">Xem trước</button>
+</div>
+
+<div class="the">
+    <h2>2. Quyết định nhiều trang kèm danh sách</h2>
+    <p>Căn cứ nhập ở ô nhiều dòng, nội dung căn đều thụt đầu dòng, bảng 60 dòng sang trang thì lặp lại dòng tiêu đề; số trang ở
+        giữa phía trên từ trang 2.</p>
+    <button type="button" class="mo" id="btnQuyetDinh">Xem trước</button>
+</div>
+
+<div class="the">
+    <h2>3. Nhiều bản trong một lần in — khổ A5 ngang</h2>
+    <p><code>mau()</code> trả về mảng: mỗi người một giấy mời, mỗi bản bắt đầu ở trang mới và đánh số trang lại.</p>
+    <button type="button" class="mo" id="btnGiayMoi">Xem trước</button>
+</div>
+
+<div class="the">
+    <h2>4. Bảng tự viết có gộp ô, khổ A4 ngang, Excel riêng</h2>
+    <p>Bảng <code>rowspan</code> viết tay bằng <code>h.html</code>, mỗi nhóm dòng không bị tách qua trang
+        (<code>tbody.khong-tach</code>). Mẫu khai <code>excel: (…) =&gt; html</code> để tệp Excel chỉ gồm bảng.</p>
+    <button type="button" class="mo" id="btnBangGop">Xem trước</button>
+</div>
+
+<div class="the">
+    <h2>5. Mẫu bị lỗi</h2>
+    <p>Lỗi trong <code>taiDuLieu</code> hoặc <code>mau()</code> hiện ngay trong modal và được chuyển cho <code>khiLoi</code>.</p>
+    <button type="button" class="mo" id="btnLoi">Xem trước</button>
+</div>
+
+<script src="in-an.js"></script>
+<script>
+    "use strict";
+    if (location.protocol === "file:") document.getElementById("canhBao").style.display = "block";
+
+    // 1. Cấu hình (một lần cho cả ứng dụng). thuMucMau chỉ cần khi mẫu nằm ở tệp riêng.
+    InAn.caiDat({
+        tienToNho: "vi-du:in-an:",
+        khiLoi: thongDiep => console.warn("[in-an]", thongDiep),
+    });
+
+    // 2. Thông tin chung của nhóm mẫu "ViDu" (thực tế đặt ở <thuMucMau>/ViDu/_truong.js).
+    InAn.truong("ViDu", {
+        coQuanCha: "CƠ QUAN CHỦ QUẢN",
+        coQuan: "TÊN CƠ QUAN BAN HÀNH",
+        tenDayDu: "Tên cơ quan ban hành",
+        kyHieu: "CQ",                    // "Số: …/QĐ-CQ"
+        diaDanh: "Hà Nội",
+        thuTruong: "THỦ TRƯỞNG",         // chức vụ ký mặc định
+        nguoiKy: "Nguyễn Văn A",
+    });
+
+    // Dữ liệu giả để chạy thử. Thực tế: taiDuLieu: async p => (await fetch(`/api/...`)).json()
+    const HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ", "Đặng", "Bùi"];
+    const DEM = ["Văn", "Thị", "Minh", "Thu", "Đức", "Ngọc"];
+    const TEN = ["An", "Bình", "Châu", "Dũng", "Giang", "Hà", "Khánh", "Lan", "Nam", "Phúc", "Quỳnh", "Sơn"];
+    const DON_VI = ["Phòng Hành chính", "Phòng Tài chính", "Phòng Đào tạo", "Khoa Kinh tế"];
+    const CHUC_VU = ["Trưởng phòng", "Phó trưởng phòng", "Chuyên viên", "Giảng viên"];
+    const taoNguoi = n => Array.from({ length: n }, (_, i) => ({
+        Ho_ten: `${HO[i % HO.length]} ${DEM[(i * 5) % DEM.length]} ${TEN[(i * 7) % TEN.length]}`,
+        Don_vi: DON_VI[Math.floor(i * DON_VI.length / n)],
+        Chuc_vu: CHUC_VU[(i * 3) % CHUC_VU.length],
+        Ngay_sinh: `${String(1 + (i * 3) % 28).padStart(2, "0")}/${String(1 + i % 12).padStart(2, "0")}/${1975 + i % 25}`,
+        Ghi_chu: i % 6 === 0 ? "Kiêm nhiệm" : "",
+    }));
+
+    // ---------- Mẫu 1: danh sách ----------
+    InAn.dangKy("ViDu/DanhSach", {
+        tieuDe: p => `Danh sách ${p.Ten_danh_sach || "cán bộ"}`,
+        khoGiay: "A4",
+        taiDuLieu: p => p.dsDong,                           // trả null/undefined = báo lỗi "Không lấy được dữ liệu"
+        tuyChon: [
+            { ten: "Ten_danh_sach", nhan: "Tên danh sách", macDinh: "cán bộ tham gia tập huấn" },
+            { ten: "So_qd", nhan: "Số quyết định", nho: false, goiY: "Để trống thì in chỗ trống để điền tay." },
+            { ten: "Ngay_qd", nhan: "Ngày quyết định", kieu: "date", nho: false, macDinh: () => new Date() },
+            { ten: "Sap_xep", nhan: "Sắp xếp", kieu: "select", macDinh: "don-vi", luaChon: [["don-vi", "Theo đơn vị"], ["ten", "Theo tên"]] },
+        ],
+        mau: (ds, p, { html, bang, quocHieu, chanVanBan, soVanBan, truong }) => {
+            const theoTen = p.Sap_xep === "ten";
+            const dsIn = theoTen ? [...ds].sort((a, b) => a.Ho_ten.split(" ").pop().localeCompare(b.Ho_ten.split(" ").pop(), "vi")) : ds;
+            return html`
+${quocHieu({ so: soVanBan(p.So_qd, "QĐ-" + truong.kyHieu), ngay: p.Ngay_qd })}
+<p class="ten-loai">Danh sách</p>
+<p class="trich-yeu">${p.Ten_danh_sach}</p>
+<div class="gach-ngan"></div>
+${bang(dsIn, [
+    { tieuDe: "TT", stt: true, rong: "12mm" },
+    { tieuDe: "Họ và tên", truong: "Ho_ten", rong: "48mm" },
+    { tieuDe: "Ngày sinh", truong: "Ngay_sinh", rong: "26mm", canh: "giua" },
+    { tieuDe: "Chức vụ", truong: "Chuc_vu", rong: "38mm" },
+    { tieuDe: "Ghi chú", truong: "Ghi_chu" },
+], theoTen ? {} : { nhomTheo: "Don_vi", tieuDeNhom: (k, dsNhom) => `${k} (${dsNhom.length} người)` })}
+${chanVanBan({ noiNhan: ["Như trên;", "Lưu: VT."] })}`;
+        },
+    });
+
+    // ---------- Mẫu 2: quyết định nhiều trang ----------
+    InAn.dangKy("ViDu/QuyetDinh", {
+        tieuDe: "Quyết định cử cán bộ đi tập huấn",
+        taiDuLieu: () => taoNguoi(60),
+        tuyChon: [
+            { ten: "So_qd", nhan: "Số quyết định", nho: false },
+            { ten: "Ngay_qd", nhan: "Ngày ký", kieu: "date", nho: false, macDinh: () => new Date() },
+            {
+                ten: "Can_cu", nhan: "Căn cứ", kieu: "textarea", soDong: 5, goiY: "Mỗi dòng một căn cứ.",
+                macDinh: "Căn cứ Quyết định số 01/QĐ-CQ ngày 02 tháng 01 năm 2026 quy định chức năng, nhiệm vụ của cơ quan;\n"
+                    + "Căn cứ Kế hoạch đào tạo, bồi dưỡng cán bộ năm 2026;\nTheo đề nghị của Trưởng phòng Hành chính.",
+            },
+            { ten: "Chuc_vu_ky", nhan: "Chức vụ người ký", kieu: "textarea", soDong: 2, macDinh: "KT. THỦ TRƯỞNG\nPHÓ THỦ TRƯỞNG" },
+            { ten: "Nguoi_ky", nhan: "Người ký", macDinh: (p, ds, truong) => truong.nguoiKy },
+        ],
+        mau: (ds, p, h) => {
+            const { html, quocHieu, soVanBan, chanVanBan, bang, truong } = h;
+            const canCu = String(p.Can_cu || "").split(/\r?\n/).filter(s => s.trim());
+            return html`
+${quocHieu({ so: soVanBan(p.So_qd, "QĐ-" + truong.kyHieu), ngay: p.Ngay_qd })}
+<p class="ten-loai">Quyết định</p>
+<p class="trich-yeu">Về việc cử cán bộ tham gia lớp tập huấn nghiệp vụ năm 2026</p>
+<div class="gach-ngan"></div>
+<p class="tieu-de">${truong.thuTruong} ${truong.coQuan}</p>
+<div class="noi-dung can-cu">${canCu.map(s => html`<p>${s}</p>`)}</div>
+<p class="tieu-de">Quyết định:</p>
+<div class="noi-dung">
+    <p><b>Điều 1.</b> Cử ${ds.length} cán bộ có tên trong danh sách kèm theo tham gia lớp tập huấn nghiệp vụ tổ chức từ ngày
+        05/01/2026 đến ngày 16/01/2026.</p>
+    <p><b>Điều 2.</b> Cán bộ được cử đi tập huấn được hưởng nguyên lương và các chế độ theo quy định hiện hành.</p>
+    <p><b>Điều 3.</b> Quyết định có hiệu lực kể từ ngày ký. Trưởng các đơn vị và các cá nhân có tên tại Điều 1 chịu trách nhiệm
+        thi hành Quyết định này.</p>
+</div>
+${chanVanBan({ noiNhan: ["Như Điều 3;", "Lưu: VT, HC."], chuKy: { chucVu: p.Chuc_vu_ky, hoTen: p.Nguoi_ky } })}
+<p class="tieu-de-bang ngat-truoc">Danh sách cán bộ tham gia tập huấn</p>
+<p class="ghi-chu-kem">(Kèm theo Quyết định số ${soVanBan(p.So_qd, "QĐ-" + truong.kyHieu)})</p>
+${bang(ds, [
+    { tieuDe: "TT", stt: true, rong: "12mm" },
+    { tieuDe: "Họ và tên", truong: "Ho_ten", rong: "50mm" },
+    { tieuDe: "Đơn vị", truong: "Don_vi" },
+    { tieuDe: "Chức vụ", truong: "Chuc_vu", rong: "38mm" },
+])}`;
+        },
+        // CSS riêng của mẫu: áp cho cả bản in và bản Excel.
+        css: ".ngat-truoc{break-before:page}",
+    });
+
+    // ---------- Mẫu 3: nhiều bản, khổ A5 ngang ----------
+    InAn.dangKy("ViDu/GiayMoi", {
+        tieuDe: "Giấy mời họp",
+        khoGiay: "A5 landscape",
+        le: "12mm 15mm 12mm 20mm",
+        taiDuLieu: () => taoNguoi(4),
+        tuyChon: [
+            { ten: "Thoi_gian", nhan: "Thời gian", macDinh: "08 giờ 00, thứ Hai ngày 12/01/2026" },
+            { ten: "Dia_diem", nhan: "Địa điểm", macDinh: "Phòng họp tầng 3" },
+        ],
+        mau: (ds, p, { html, quocHieu, chuKy, ngayThang, truong }) => ds.map(d => html`
+${quocHieu()}
+<p class="ten-loai">Giấy mời</p>
+<div class="thong-tin">
+    <p>${truong.tenDayDu} trân trọng kính mời: <b>Ông/Bà ${d.Ho_ten}</b> — ${d.Chuc_vu}, ${d.Don_vi}</p>
+    <p>Tới dự cuộc họp tổng kết công tác năm 2025.</p>
+    <p>Thời gian: ${p.Thoi_gian}.</p>
+    <p>Địa điểm: ${p.Dia_diem}.</p>
+</div>
+<p class="canh-phai nghieng">${ngayThang(new Date(), truong.diaDanh)}</p>
+${chuKy()}`),
+        css: ".ck-ten{margin-top:40pt}",
+    });
+
+    // ---------- Mẫu 4: bảng có gộp ô, khổ ngang, Excel riêng ----------
+    InAn.dangKy("ViDu/BangGop", {
+        tieuDe: "Bảng phân công theo đơn vị",
+        khoGiay: "A4 landscape",
+        le: "15mm 15mm 15mm 20mm",
+        taiDuLieu: () => taoNguoi(24),
+        mau: (ds, p, h) => html2(ds, h, true),
+        excel: (ds, p, h) => html2(ds, h, false),   // Excel: chỉ bảng, không quốc hiệu/chữ ký
+    });
+    function html2(ds, { html, quocHieu, chuKyNhieu }, coDauChan) {
+        const nhom = new Map();
+        ds.forEach(d => { if (!nhom.has(d.Don_vi)) nhom.set(d.Don_vi, []); nhom.get(d.Don_vi).push(d); });
+        let stt = 0;
+        const bangGop = html`<table class="bang">
+<colgroup><col style="width:14mm"><col style="width:55mm"><col style="width:60mm"><col style="width:45mm"><col></colgroup>
+<thead><tr><th>TT</th><th>Đơn vị</th><th>Họ và tên</th><th>Chức vụ</th><th>Nhiệm vụ</th></tr></thead>
+${[...nhom].map(([donVi, dsNhom]) => html`<tbody class="khong-tach">${dsNhom.map((d, i) => html`<tr>
+    <td class="canh-giua">${++stt}</td>
+    ${i === 0 ? html`<td rowspan="${dsNhom.length}" style="vertical-align:middle"><b>${donVi}</b></td>` : ""}
+    <td>${d.Ho_ten}</td><td>${d.Chuc_vu}</td><td>${i === 0 ? "Phụ trách chung" : "Thực hiện"}</td>
+</tr>`)}</tbody>`)}
+</table>`;
+        if (!coDauChan) return bangGop;
+        return html`
+${quocHieu({ ngay: new Date() })}
+<p class="tieu-de" style="margin:10pt 0 6pt">Bảng phân công nhiệm vụ theo đơn vị</p>
+${bangGop}
+${chuKyNhieu([{ chucVu: "Người lập", hoTen: "Trần Thị B" }, { chucVu: "Thủ trưởng", hoTen: "Nguyễn Văn A" }])}`;
+    }
+
+    // ---------- Mẫu 5: lỗi ----------
+    InAn.dangKy("ViDu/Loi", {
+        tieuDe: "Mẫu lỗi",
+        taiDuLieu: async () => { throw new Error("Máy chủ trả lỗi 500 (ví dụ)."); },
+        mau: () => "",
+    });
+
+    // Nút trên trang: InAn.xemTruoc(khoa, thamSo)
+    const nut = (id, f) => document.getElementById(id).addEventListener("click", f);
+    nut("btnDanhSach", () => InAn.xemTruoc("ViDu/DanhSach", { dsDong: taoNguoi(18) }));
+    nut("btnQuyetDinh", () => InAn.xemTruoc("ViDu/QuyetDinh"));
+    nut("btnGiayMoi", () => InAn.xemTruoc("ViDu/GiayMoi"));
+    nut("btnBangGop", () => InAn.xemTruoc("ViDu/BangGop"));
+    nut("btnLoi", () => InAn.xemTruoc("ViDu/Loi"));
+</script>
+</body>
+</html>

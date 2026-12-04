@@ -11,6 +11,10 @@ export const parseJwt = (token) => {
     const studentCode = decoded.StudentCode || decoded.studentCode || '';
     const studentIdStr = decoded.StudentId || decoded.studentId;
     const studentId = studentIdStr ? parseInt(studentIdStr, 10) : null;
+    const teacherCode = decoded.TeacherCode || decoded.teacherCode || '';
+    const teacherIdStr = decoded.TeacherId || decoded.teacherId;
+    const teacherId = teacherIdStr ? parseInt(teacherIdStr, 10) : null;
+    const fullName = decoded.FullName || decoded.fullName || '';
     const schoolIdStr = decoded.SchoolId || decoded.schoolId;
     const schoolId = schoolIdStr ? parseInt(schoolIdStr, 10) : null;
     const isFirstLoginStr = decoded.IsFirstLogin || decoded.isFirstLogin;
@@ -25,6 +29,9 @@ export const parseJwt = (token) => {
       email,
       studentCode,
       studentId,
+      teacherCode,
+      teacherId,
+      fullName,
       role,
       schoolId,
       isFirstLogin,

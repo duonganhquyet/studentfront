@@ -1,0 +1,111 @@
+/*!
+ * BangDanExcel 2.0.0 — CSS của bảng dán Excel và hộp thoại nhập liệu (bangDanExcel.js). Nạp bằng <link> TRƯỚC khi dùng.
+ *
+ * Đổi giao diện bằng biến CSS (đặt ở :root, vùng chứa hoặc chính .bde — đều có tác dụng vì mọi biến chỉ là giá trị dự phòng của var()):
+ *   --bde-chinh      màu nhấn (viền ô đang chọn)      mặc định var(--primary) của trang, không có thì #2563eb
+ *   --bde-loi        màu ô lỗi / dấu *                #d1242f      --bde-loi-nen   nền ô lỗi          #fff0f0
+ *   --bde-chon       màu ô cần chọn (trùng tên)       #bf8700      --bde-chon-nen  nền ô cần chọn     #fff8e6
+ *   --bde-vien       viền ngoài                       #d0d7de      --bde-ke        đường kẻ ô         #e5e7eb
+ *   --bde-dau-nen    nền hàng tiêu đề                 #f6f8fa      --bde-nen       nền bảng           #fff
+ *   --bde-chu        màu chữ                          #1f2937      --bde-phu       màu chữ phụ        #656d76
+ *   --bde-bo-goc     bo góc                           6px          --bde-co-chu    cỡ chữ             13px
+ * Hộp thoại thêm hai biến cỡ: --bde-hd-rong (độ rộng tối đa, mặc định 1180px, tối đa 96vw) và --bde-hd-cao (chiều cao tối đa, mặc định 760px, tối đa 92vh).
+ * Cần sửa sâu hơn: sửa thẳng tệp này (class đều có tiền tố bde-).
+ */
+
+/* ================= BẢNG DÁN ================= */
+
+/* Khung bảng + vùng cuộn */
+.bde { box-sizing: border-box; height: 100%; overflow: auto; border: 1px solid var(--bde-vien, #d0d7de); border-radius: var(--bde-bo-goc, 6px); background: var(--bde-nen, #fff); color: var(--bde-chu, #1f2937); }
+.bde[inert] { opacity: .6; }
+.bde-bang { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--bde-co-chu, 13px); }
+
+/* Hàng tiêu đề (dính đầu bảng) và cột số thứ tự */
+.bde-bang th { position: sticky; top: 0; z-index: 1; padding: 6px 8px; background: var(--bde-dau-nen, #f6f8fa); border-right: 1px solid var(--bde-ke, #e5e7eb); border-bottom: 1px solid var(--bde-vien, #d0d7de); font-weight: 600; text-align: left; vertical-align: bottom; }
+.bde-bang tbody th { position: static; vertical-align: top; border-bottom-color: var(--bde-ke, #e5e7eb); }
+.bde-bang col.bde-c-stt { width: 44px; }
+.bde-bang col.bde-c-xoa { width: 40px; }
+.bde-bang .bde-stt { padding: 6px 4px; color: var(--bde-phu, #656d76); font-weight: 400; text-align: center; }
+.bde-bat-buoc { color: var(--bde-loi, #d1242f); font-weight: 700; }
+
+/* Ô nhập */
+.bde-bang td { padding: 0; background: var(--bde-nen, #fff); border-right: 1px solid var(--bde-ke, #e5e7eb); border-bottom: 1px solid var(--bde-ke, #e5e7eb); vertical-align: top; }
+.bde-o { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 8px; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.bde-bang td:focus-within { box-shadow: inset 0 0 0 2px var(--bde-chinh, var(--primary, #2563eb)); }
+
+/* Ô lỗi, ô cần chọn (trùng tên) và dòng thông báo dưới ô */
+.bde-bang td.bde-loi { background: var(--bde-loi-nen, #fff0f0); box-shadow: inset 0 0 0 1px var(--bde-loi, #d1242f); }
+.bde-bang td.bde-loi:focus-within { box-shadow: inset 0 0 0 2px var(--bde-loi, #d1242f); }
+.bde-bang td.bde-can-chon { background: var(--bde-chon-nen, #fff8e6); box-shadow: inset 0 0 0 1px var(--bde-chon, #bf8700); }
+.bde-thong-bao { padding: 0 8px 6px; color: var(--bde-loi, #d1242f); font-size: 12px; line-height: 1.35; }
+.bde-chon { display: block; box-sizing: border-box; width: calc(100% - 12px); margin: 0 6px 6px; padding: 3px 6px; border: 1px solid var(--bde-vien, #d0d7de); border-radius: 4px; background: var(--bde-nen, #fff); color: inherit; font: inherit; font-size: 12.5px; }
+
+/* Nút xóa dòng */
+.bde-bang td.bde-xoa { text-align: center; vertical-align: middle; }
+.bde-nut-xoa { padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--bde-phu, #656d76); font-size: 18px; line-height: 1.4; cursor: pointer; }
+.bde-nut-xoa:hover, .bde-nut-xoa:focus-visible { color: var(--bde-loi, #d1242f); }
+
+/* Chỉ dành cho trình đọc màn hình */
+.bde-an { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+
+/* ================= HỘP THOẠI NHẬP LIỆU =================
+ * Nút trong hộp thoại (.bde-nut, .bde-nut-chinh, .bde-nut-nguy) viết bằng :where() nên độ ưu tiên bằng 0: class của dự án
+ * (vd Bootstrap, qua tùy chọn lopNut) luôn ghi đè được. */
+
+/* Khung hộp thoại <dialog> */
+.bde-hd { box-sizing: border-box; width: min(var(--bde-hd-rong, 1180px), 96vw); height: min(var(--bde-hd-cao, 760px), 92vh); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 10px; background: var(--bde-nen, #fff); color: var(--bde-chu, #1f2937); box-shadow: 0 20px 50px rgba(0, 0, 0, .3); overflow: hidden; font-size: var(--bde-co-chu, 13px); }
+.bde-hd[open] { display: flex; flex-direction: column; }
+.bde-hd::backdrop { background: rgba(15, 23, 42, .5); }
+.bde-hd *, .bde-hd *::before, .bde-hd *::after { box-sizing: border-box; }
+
+/* Tiêu đề */
+.bde-hd-dau { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bde-ke, #e5e7eb); }
+.bde-hd-tieu { margin: 0; font-size: 17px; font-weight: 700; }
+.bde-hd-x { padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--bde-phu, #656d76); font-size: 24px; line-height: 1.3; cursor: pointer; }
+.bde-hd-x:hover, .bde-hd-x:focus-visible { color: var(--bde-chu, #1f2937); background: var(--bde-dau-nen, #f6f8fa); }
+
+/* Thân: hướng dẫn, vùng bảng, dòng trạng thái */
+.bde-hd-than { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.bde-hd-hd p { margin: 0; font-size: 13px; color: var(--bde-phu, #656d76); }
+.bde-hd-hd p + p { margin-top: 2px; }
+.bde-hd-hd kbd { padding: 1px 5px; border: 1px solid var(--bde-vien, #d0d7de); border-radius: 4px; background: #000; font-size: 12px; font-family: inherit; }
+.bde-hd-vung { flex: 1 1 auto; min-height: 0; }
+.bde-hd-tt { flex: 0 0 auto; padding: 7px 10px; border-radius: 6px; font-size: 13px; line-height: 1.4; }
+.bde-hd-tt[hidden] { display: none; }
+.bde-hd-tt-thanhCong { background: #dafbe1; color: #116329; }
+.bde-hd-tt-canhBao { background: var(--bde-chon-nen, #fff8e6); color: #7d4e00; }
+.bde-hd-tt-loi { background: var(--bde-loi-nen, #fff0f0); color: var(--bde-loi, #d1242f); }
+.bde-hd-tt-thongTin { background: var(--bde-dau-nen, #f6f8fa); color: var(--bde-chu, #1f2937); }
+
+/* Chân: bộ đếm và các nút */
+.bde-hd-chan { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--bde-ke, #e5e7eb); }
+.bde-hd-dem { margin-right: auto; font-size: 13px; color: var(--bde-phu, #656d76); }
+.bde-hd-dem.bde-hd-co-loi { color: var(--bde-loi, #d1242f); font-weight: 600; }
+:where(.bde-nut) { display: inline-block; padding: 6px 12px; border: 1px solid var(--bde-vien, #d0d7de); border-radius: 6px; background: var(--bde-nen, #fff); color: var(--bde-chu, #1f2937); font: inherit; font-size: 13px; line-height: 1.4; cursor: pointer; }
+:where(.bde-nut):hover { background: var(--bde-dau-nen, #f6f8fa); }
+:where(.bde-nut):focus-visible { outline: 2px solid var(--bde-chinh, var(--primary, #2563eb)); outline-offset: 2px; }
+:where(.bde-nut):disabled { opacity: .55; cursor: default; }
+:where(.bde-nut-chinh) { border-color: var(--bde-chinh, var(--primary, #2563eb)); background: var(--bde-chinh, var(--primary, #2563eb)); color: #fff; }
+:where(.bde-nut-chinh):hover { background: var(--bde-chinh, var(--primary, #2563eb)); filter: brightness(.92); }
+:where(.bde-nut-nguy) { border-color: var(--bde-loi, #d1242f); color: var(--bde-loi, #d1242f); }
+:where(.bde-nut-nguy):hover { background: var(--bde-loi-nen, #fff0f0); }
+
+/* Màn chờ có thanh tiến độ, hỏi xác nhận (phủ lên hộp thoại) */
+.bde-hd-cho, .bde-hd-xn { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .72); }
+.bde-hd-cho[hidden], .bde-hd-xn[hidden] { display: none; }
+.bde-hd-hop { min-width: 280px; max-width: min(420px, 90%); padding: 18px 22px; border: 1px solid var(--bde-vien, #d0d7de); border-radius: 10px; background: var(--bde-nen, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); text-align: center; }
+.bde-hd-hop p { margin: 0 0 12px; }
+.bde-hd-thanh { height: 8px; overflow: hidden; border-radius: 4px; background: var(--bde-ke, #e5e7eb); }
+.bde-hd-thanh > i { display: block; height: 100%; width: 0; background: var(--bde-chinh, var(--primary, #2563eb)); transition: width .2s; }
+.bde-hd-thanh.bde-hd-vo-han > i { width: 40%; animation: bde-hd-chay 1.1s ease-in-out infinite alternate; }
+@keyframes bde-hd-chay { from { margin-left: 0; } to { margin-left: 60%; } }
+.bde-hd-xn-nut { display: flex; justify-content: center; gap: 8px; }
+
+/* Toast nhỏ dùng khi hộp thoại đã đóng và dự án không truyền thongBaoNgoai */
+.bde-toast-vung { position: fixed; top: 16px; right: 16px; z-index: 2147483000; display: flex; flex-direction: column; gap: 8px; max-width: min(420px, calc(100vw - 32px)); }
+.bde-toast { padding: 10px 14px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); font: 13px/1.4 system-ui, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+    .bde-hd-thanh > i { transition: none; }
+    .bde-hd-thanh.bde-hd-vo-han > i { animation: none; }
+}

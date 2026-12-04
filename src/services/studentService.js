@@ -12,7 +12,19 @@ export const studentService = {
   },
 
   getStudents: async (params = {}) => {
-    const response = await axiosInstance.get('/students', { params });
+    // Lọc bỏ các giá trị null/undefined để tránh lỗi backend
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')
+    );
+    const response = await axiosInstance.get('/students', { params: filteredParams });
+    return response.data;
+  },
+
+  getStudentDocumentStatuses: async (params = {}) => {
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')
+    );
+    const response = await axiosInstance.get('/students/document-statuses', { params: filteredParams });
     return response.data;
   },
 
@@ -48,13 +60,77 @@ export const studentService = {
     return response.data;
   },
 
-  updateContact: async (studentId, contactData) => {
-    const response = await axiosInstance.put(`/student-contacts/${studentId}`, contactData);
+  updateAcademicInfo: async (studentId, academicData) => {
+    const response = await axiosInstance.put(`/students/${studentId}/academic-info`, academicData);
     return response.data;
   },
 
-  updateAcademicInfo: async (studentId, academicData) => {
-    const response = await axiosInstance.put(`/students/${studentId}/academic-info`, academicData);
+  remindDocuments: async (studentId) => {
+    const response = await axiosInstance.post(`/students/${studentId}/remind-documents`);
+    return response.data;
+  },
+
+  bulkApproveDocuments: async (studentIds) => {
+    const response = await axiosInstance.post('/students/bulk-approve-documents', studentIds);
+    return response.data;
+  },
+
+  bulkRemindDocuments: async (studentIds) => {
+    const response = await axiosInstance.post('/students/bulk-remind-documents', studentIds);
+    return response.data;
+  },
+
+  exportStudentsToExcel: async (params = {}) => {
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')
+    );
+    const response = await axiosInstance.get('/students/export-excel', {
+      params: filteredParams,
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  downloadStudentImportTemplate: async () => {
+    const response = await axiosInstance.get('/students/import-template', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  exportStudentTranscriptToExcel: async (studentId) => {
+    const response = await axiosInstance.get(`/students/${studentId}/export-excel`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  importStudentsFromExcel: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await axiosInstance.post('/students/import-excel', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  getImportJobStatus: async (jobId) => {
+    const response = await axiosInstance.get(`/students/import-excel/jobs/${jobId}`);
+    return response.data;
+  },
+
+  getAcademicSummary: async (studentId) => {
+    const response = await axiosInstance.get(`/students/${studentId}/academic-summary`);
+    return response.data;
+  },
+
+  resetStudentPassword: async (studentId, newPassword = null) => {
+    const response = await axiosInstance.post(`/students/${studentId}/reset-password`, { newPassword });
+    return response.data;
+  },
+
+  deleteStudent: async (studentId) => {
+    const response = await axiosInstance.delete(`/students/${studentId}`);
     return response.data;
   },
 };

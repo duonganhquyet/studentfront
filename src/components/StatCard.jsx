@@ -1,24 +1,35 @@
 import React from 'react';
 
-export const StatCard = ({ title, value, icon: Icon, subtitle, gradient = 'from-indigo-500/20 to-purple-500/20', borderColor = 'border-indigo-500/30' }) => {
+export const StatCard = ({
+  title,
+  value,
+  icon: Icon,
+  subtitle,
+  accentColor = 'border-l-[#1E3A8A]',
+  iconBg = 'bg-blue-50 text-[#1E3A8A] border-blue-200',
+}) => {
   return (
-    <div className={`relative overflow-hidden glass-card p-6 rounded-2xl border ${borderColor} flex flex-col justify-between group`}>
-      <div className={`absolute -right-6 -bottom-6 w-32 h-32 bg-gradient-to-br ${gradient} rounded-full blur-2xl group-hover:scale-125 transition-transform duration-500`} />
-      
-      <div className="flex items-center justify-between z-10">
+    <div
+      className={`relative overflow-hidden bg-white p-5 rounded-xl border border-slate-200 border-l-4 ${accentColor} shadow-xs hover:shadow-md hover:border-slate-300 transition-all flex flex-col justify-between group`}
+    >
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</p>
-          <h3 className="text-3xl font-bold text-white mt-2 tracking-tight">{value ?? 0}</h3>
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{title}</p>
+          <h3 className="text-3xl font-extrabold text-slate-900 mt-2 tracking-tight academic-tabular">
+            {typeof value === 'number' ? value.toLocaleString() : (value ?? 0)}
+          </h3>
         </div>
         {Icon && (
-          <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/50 text-indigo-400 shadow-inner group-hover:scale-110 transition-transform">
-            <Icon className="w-6 h-6" />
+          <div
+            className={`p-3 rounded-xl border ${iconBg} shrink-0 group-hover:scale-105 transition-transform`}
+          >
+            <Icon className="w-5 h-5" />
           </div>
         )}
       </div>
 
       {subtitle && (
-        <div className="mt-4 pt-3 border-t border-slate-700/40 z-10 flex items-center text-xs text-slate-400">
+        <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center text-xs font-medium text-slate-500 group-hover:text-slate-700 transition-colors">
           <span>{subtitle}</span>
         </div>
       )}
